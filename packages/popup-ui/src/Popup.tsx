@@ -37,6 +37,7 @@ import { effectiveLocale, isRtlLocale, type MessageCatalog } from "@lurkloot/sha
 import { loadCatalog } from "@lurkloot/locales";
 import { buildFailureReport } from "@lurkloot/shared/failureReport";
 import { subscriptionMarkKey } from "@lurkloot/shared/rewards";
+import { freshWatchlistLiveRow } from "@lurkloot/shared/watchlistLive";
 import {
   I18nContext,
   PopupRuntimeContext,
@@ -1484,8 +1485,20 @@ export function PopupFrame({
     subscriptionChoice,
   };
   const watchlistChannels = settings.platform[platform].watchlistChannels;
+  const watchlistObservedAt = Date.now();
   const idleWatchlist = watchlistChannels.map((username) =>
-    streamerItemFromFallback(username, session, t),
+    streamerItemFromFallback(
+      username,
+      session,
+      t,
+      freshWatchlistLiveRow(
+        snapshot.state,
+        platform,
+        username,
+        settings.pollIntervalMinutes,
+        watchlistObservedAt,
+      ),
+    ),
   );
   const screenshotWatchlist = watchlistShot
     ? idleWatchlist.map((item) => {

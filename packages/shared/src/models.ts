@@ -767,6 +767,10 @@ export interface SchedulerState {
   // Watch-streak maintenance attempts (#897). Runtime only: never exported
   // with the settings, pruned on every write.
   watchStreaks?: Partial<Record<Platform, WatchStreakState>>;
+  // Live status of every Watchlist row, from the discovery refresh that
+  // already checks them, so the popup can show which rows are live and which
+  // are offline rather than only the one being watched.
+  watchlistLive?: Partial<Record<Platform, WatchlistLiveState>>;
   lastTickAt?: string;
   // ISO timestamp recorded once by the background on install; drives the
   // time-based rate/review nudge. Undefined means "unknown" (pre-feature state).
@@ -844,6 +848,22 @@ export interface WatchStreakAttempt {
   startedAt: string;
   updatedAt: string;
   completedAt?: string;
+}
+
+// One Watchlist row as the last discovery refresh observed it. Rows the
+// refresh did not observe are absent: their status is unknown, not offline.
+export interface WatchlistLiveRow {
+  live: boolean;
+  viewerCount?: number;
+  categoryName?: string;
+  displayName?: string;
+}
+
+export interface WatchlistLiveState {
+  // When the discovery refresh made these observations.
+  observedAt: string;
+  // Keyed by lowercase login.
+  rows: Record<string, WatchlistLiveRow>;
 }
 
 // What the popup shows beside a maintained Watchlist row.

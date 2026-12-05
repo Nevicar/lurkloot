@@ -536,6 +536,22 @@ function defaultDemoSnapshot(): RuntimeSnapshot {
           },
         },
       },
+      // The last refresh found every Watchlist row offline; the store
+      // screenshots mark their own rows live.
+      watchlistLive: {
+        twitch: {
+          observedAt: new Date(now - 45_000).toISOString(),
+          rows: {
+            rivalspilot: { live: false },
+            lootforge: { live: false },
+            nightrunlive: { live: false },
+          },
+        },
+        kick: {
+          observedAt: new Date(now - 45_000).toISOString(),
+          rows: { greenroomgg: { live: false }, pixelboost: { live: false } },
+        },
+      },
       lastTickAt: new Date(now - 45_000).toISOString(),
     },
   };

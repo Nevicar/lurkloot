@@ -6,6 +6,7 @@ import {
   type PreparedWatchTab,
   type SchedulerState,
   type SupplementalWatchTarget,
+  type WatchlistLiveState,
   type WatchSession,
   type WatchSourceId,
   type WatchTabOptions,
@@ -102,6 +103,7 @@ export interface SchedulerTickTestOptions {
   discovery?: Partial<Record<Platform, SchedulerTickDiscovery>>;
   selections?: Partial<Record<Platform, SnapshotSelectionResult>>;
   selectionIsCurrent?: Partial<Record<Platform, () => boolean>>;
+  watchlistLive?: Partial<Record<Platform, WatchlistLiveState>>;
   // The host's browserTabs capability. On by default, like the extension; false
   // runs the tick as the CLI does, with no watch-tab port at all.
   browserTabs?: boolean;
@@ -186,6 +188,7 @@ export async function runSchedulerTick(
       campaignEvaluationFingerprints: options.campaignEvaluationFingerprints,
       selections: options.selections,
       selectionIsCurrent: options.selectionIsCurrent,
+      watchlistLive: options.watchlistLive,
     },
     registerRewardClaimEffect(
       registerKickRuntimeEffects(

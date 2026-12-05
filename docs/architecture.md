@@ -90,6 +90,17 @@ required-evidence rules. Every idle Watchlist entry requires an observation
 even when it is also probed for a campaign. If the idle check cannot obtain
 evidence from the shared response or its usual lookup, the refresh fails.
 
+Those idle observations are also the Watchlist's row status.
+`watchlistLiveFromSnapshot` (`packages/core/src/core/watchlistLive.ts`) reads
+them from the snapshot the tick's selection view uses, `tickRun` passes them as
+`SchedulerTickInput.watchlistLive`, and the tick writes them to
+`SchedulerState.watchlistLive` (merged per platform) whatever it decides. No
+request is added. The popup shows a row as live or **Offline** only from an
+observation no older than two ticks plus slack (`freshWatchlistLiveRow`,
+`@lurkloot/shared/watchlistLive`); a row never observed, or observed before the
+platform stopped refreshing, shows no status rather than **Offline**. The
+watched channel reads from its session as before.
+
 Twitch batches public stream checks for the known pool once per revision and
 reuses them for category checks and idle Watchlist selection. For a regular
 Drops campaign, a channel outside the directory or current watch needs a
@@ -1066,6 +1077,7 @@ tested too (#598).
 | No import cycles between engine modules, no Twitch/Kick branches in the facade, no browser-tab code outside the extension (#591) | `engineBoundary.test.ts` |
 | Lock order, nested commits, commit results, hooks and settings effects | `stateTransaction.test.ts`; `backgroundController/stateCommit.test.ts` ("calls after-commit hooks…") |
 | Every `SchedulerState` key merges per platform or is global | `platformState.test.ts` |
+| Watchlist rows show live or **Offline** from the last discovery observation whatever source is watched, and no status once that observation is missing or stale | `watchlistLive.test.ts` |
 | Watch streaks: maintained rows first, terminal attempts never reselected by Watch streaks but kept as ordinary Watchlist rows, unhealthy and budget bounds end the opens, a round whose playback keeps failing rests instead of ending and the round cap ends it as `playback_failed` (#942), payouts survive a concurrent tick commit, observing never changes claim delivery or polling (#897) | `watchStreaks.test.ts`; `backgroundController/channelPoints.test.ts` ("watch-streak observation"); `twitchChannelPointsPush.test.ts` ("watch-streak payouts") |
 
 ## Runtime Messages

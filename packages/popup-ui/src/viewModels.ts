@@ -4,6 +4,7 @@ import type {
   ExtensionSettings,
   Platform,
   RewardFilter,
+  WatchlistLiveRow,
   WatchSession,
 } from "@lurkloot/shared/models";
 import {
@@ -504,24 +505,41 @@ export function channelViewFromSession(session: WatchSession): FarmingChannelVie
   };
 }
 
+// A Watchlist row: the channel being watched reads from the session; any other
+// row from its last observed status (freshWatchlistLiveRow). A row with no
+// fresh observation is unknown and shows no status, never "Offline".
 export function streamerItemFromFallback(
   username: string,
   session: WatchSession,
   t: TFunction,
+  observed?: WatchlistLiveRow,
 ): StreamerItem {
   const channel = session.channel;
-  const live =
+  const watching =
     channel != null
     && channel.username.toLowerCase() === username.toLowerCase()
     && session.status === "watching";
-  if (!live) return { id: username, name: username, live: false, subtitle: t("watchlistChannel") };
-  return {
-    id: username,
-    name: channel.displayName ?? username,
-    live: true,
-    subtitle: channel.categoryName,
-    viewers: channel.viewerCount,
-  };
+  if (watching) {
+    return {
+      id: username,
+      name: channel.displayName ?? username,
+      live: true,
+      subtitle: channel.categoryName,
+      viewers: channel.viewerCount,
+    };
+  }
+  if (observed?.live) {
+    return {
+      id: username,
+      name: observed.displayName ?? username,
+      live: true,
+      subtitle: observed.categoryName,
+      viewers: observed.viewerCount,
+    };
+  }
+  if (observed)
+    return { id: username, name: username, live: false, subtitle: t("watchlistChannel") };
+  return { id: username, name: username, live: false };
 }
 
 /** Structural equality for plain view data: objects, arrays and primitives. */

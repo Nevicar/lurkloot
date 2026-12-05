@@ -18,6 +18,7 @@ import {
   type SchedulerState,
   type SupplementalWatchTarget,
   type WatchDecision,
+  type WatchlistLiveState,
   type WatchReasonCode,
   type WatchSession,
   type WatchSourceId,
@@ -1499,6 +1500,10 @@ export interface SchedulerTickInput {
   // Required for every ticked platform: the tick never discovers campaigns.
   discovery: Partial<Record<Platform, SchedulerTickDiscovery>>;
   selectionViews: Partial<Record<Platform, SelectionView>>;
+  // The Watchlist rows' live status from the same snapshot the selection view
+  // reads (watchlistLiveFromSnapshot). Published for the popup as is; absent
+  // when the platform has no snapshot yet, which keeps the stored status.
+  watchlistLive?: Partial<Record<Platform, WatchlistLiveState>>;
   capabilities: Partial<Record<Platform, PlatformTickCapabilities>>;
   // The host offers supplemental watch sources (selectSupplementalTarget).
   supplementalSources?: boolean;
@@ -1703,6 +1708,13 @@ export async function* decidePlatformTick(
   const platformSettings = settings.platform[platform];
   const capabilities = input.capabilities[platform]!;
   const selectionView = input.selectionViews[platform]!;
+  // Published whatever this tick goes on to decide, so a row's status does not
+  // depend on whether the Watchlist is the source being watched. A platform
+  // that stops refreshing keeps its last status, which the popup ages out.
+  const watchlistLive = input.watchlistLive?.[platform];
+  if (watchlistLive) {
+    tick.state.watchlistLive = { ...tick.state.watchlistLive, [platform]: watchlistLive };
+  }
   // Seeded neutral so every exit — including the paths that never reach the
   // farming work — still applies a truthful observation. That matters because
   // observeCriticalHealth is what prunes the tab-churn window and releases the

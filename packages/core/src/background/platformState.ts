@@ -54,6 +54,7 @@ export const SCHEDULER_STATE_MERGE = {
   campaignSearchBackoffs: "optionalPlatform",
   deadlineInfeasibleRewardIds: "optionalPlatform",
   watchStreaks: "watchStreaks",
+  watchlistLive: "optionalPlatform",
   lastTickAt: "newestTimestamp",
   twitchExtensions: "global",
   chatPresence: "global",

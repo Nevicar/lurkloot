@@ -18,6 +18,7 @@ import {
   adapterFromDiscoverySnapshot,
   selectionAdapterFromDiscoverySnapshot,
 } from "../core/discoverySnapshot";
+import { watchlistLiveFromSnapshot } from "../core/watchlistLive";
 import { type ControllerSlices, lateBound } from "./context";
 import { AuthProbeSetupError } from "./errors";
 import { correlateTickDiagnostics, farmingLifecycleEvents } from "./helpers";
@@ -576,6 +577,14 @@ export function createTickRun<S extends EngineSettings>(
                   ),
                 ]),
               ) as Partial<Record<Platform, SelectionView>>,
+              watchlistLive: Object.fromEntries(
+                schedulerPlatforms.flatMap((watchlistPlatform) => {
+                  const live = watchlistLiveFromSnapshot(
+                    discoverySnapshot(watchlistPlatform).snapshot,
+                  );
+                  return live ? [[watchlistPlatform, live]] : [];
+                }),
+              ),
               capabilities: Object.fromEntries(
                 schedulerPlatforms.map((schedulerPlatform) => [
                   schedulerPlatform,
