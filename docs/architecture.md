@@ -1745,6 +1745,8 @@ The scheduler treats playback as healthy when recent telemetry shows at least on
 
 Repeated offline, category mismatch, unhealthy playback checks, or unhealthy tabless heartbeats cause the scheduler to switch channels or fall back according to `offlineRetryLimit`. An offline check that a Twitch `stream-down` push agrees with (`ChannelCheck.offlineConfirmed`) switches at once.
 
+A healthy watch whose reward's watched minutes stay flat for `offlineRetryLimit` readings rotates away as `no_progress` (#400). Watched minutes move once a minute, so a flat reading counts only when it is taken at least 50 seconds (`PROGRESS_READING_SPACING_MS`) after the reading it is compared with (`WatchSession.lastProgressReadingAt`). A manual check, a claim hand-off or the tick right after a switch can run seconds after another tick, and its flat reading is no evidence of a stall. A reading that shows progress always counts.
+
 ## Toolbar Status
 
 The toolbar icon and its tooltip summarise the whole extension (#900).

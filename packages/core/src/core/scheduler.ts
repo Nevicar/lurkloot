@@ -896,6 +896,7 @@ export interface WatchRetention {
   playbackChecks: number;
   noProgressChecks?: number;
   lastWatchedMinutes?: number;
+  lastProgressReadingAt?: string;
   reason: string;
   reasonCode: WatchReasonCode;
   channel?: ChannelCandidate;
@@ -1362,6 +1363,7 @@ function retainHealthyWatchOnAmbiguousDiscovery(
       playbackChecks: previous.playbackChecks ?? 0,
       noProgressChecks: previous.noProgressChecks,
       lastWatchedMinutes: previous.lastWatchedMinutes,
+      lastProgressReadingAt: previous.lastProgressReadingAt,
       channel: previous.channel,
       reason: decision.reason,
       reasonCode: decision.reasonCode,
@@ -2353,12 +2355,14 @@ export async function* decidePlatformTick(
         || chooseTablessWatch(previous, settings, capabilities, sameChannel);
       session.offlineChecks = shouldKeep.keep ? shouldKeep.offlineChecks : 0;
       session.playbackChecks = useTabless ? 0 : shouldKeep.playbackChecks;
-      // Both reset when the watch moves, so a fresh channel never inherits the
-      // previous one's stall count or its minutes baseline.
+      // All reset when the watch moves, so a fresh channel never inherits the
+      // previous one's stall count, its minutes baseline or its reading time.
       session.noProgressChecks =
         shouldKeep.keep && sameChannel ? (shouldKeep.noProgressChecks ?? 0) : 0;
       session.lastWatchedMinutes =
         shouldKeep.keep && sameChannel ? shouldKeep.lastWatchedMinutes : undefined;
+      session.lastProgressReadingAt =
+        shouldKeep.keep && sameChannel ? shouldKeep.lastProgressReadingAt : undefined;
 
       if (useTabless) {
         // Tabless: no video tab. Close any tab we previously opened for this
@@ -2792,6 +2796,7 @@ type KeepWatchingResult = {
   playbackChecks: number;
   noProgressChecks?: number;
   lastWatchedMinutes?: number;
+  lastProgressReadingAt?: string;
   reason: string;
   reasonCode: WatchReasonCode;
   channel?: ChannelCandidate;
@@ -2910,18 +2915,32 @@ async function shouldKeepWatching(
   //
   // Trusting Twitch's discovery sources means no availability check rejects a
   // channel any more, so without this a healthy stream that never accrues a
-  // minute would be watched forever (#400). Ticks are at least a minute apart
-  // (pollIntervalMinutes has a floor of 1) and watched minutes have one-minute
-  // granularity, so consecutive equal readings are real stalls, not sampling
-  // artefacts.
+  // minute would be watched forever (#400). Watched minutes have one-minute
+  // granularity, so a flat reading only counts when it is taken at least
+  // PROGRESS_READING_SPACING_MS after the reading it is compared with. The
+  // scheduled ticks are a minute apart, but a manual check, a claim hand-off or
+  // the tick after a switch runs seconds after another one, and counting those
+  // marked a channel that earns as stalled within a minute.
   const progress = watchProgress(campaigns, previous);
-  const noProgressChecks = progress.observable
-    ? progress.advanced
-      ? 0
-      : (previous.noProgressChecks ?? 0) + 1
-    : // Subscription-only rewards and adapters that cannot read progress must
-      // never rotate on this path, so the counter is carried forward untouched.
-      (previous.noProgressChecks ?? 0);
+  const now = Date.now();
+  // A session saved without a reading time compares as NaN, so its reading
+  // counts, as every reading did before.
+  const sinceLastReading = now - Date.parse(previous.lastProgressReadingAt ?? "");
+  const tooSoon =
+    progress.observable && !progress.advanced && sinceLastReading < PROGRESS_READING_SPACING_MS;
+  const noProgressChecks =
+    progress.observable && !tooSoon
+      ? progress.advanced
+        ? 0
+        : (previous.noProgressChecks ?? 0) + 1
+      : // Subscription-only rewards and adapters that cannot read progress must
+        // never rotate on this path, so the counter is carried forward untouched,
+        // as it is for a reading too soon to count.
+        (previous.noProgressChecks ?? 0);
+  const lastProgressReadingAt =
+    progress.watchedMinutes === undefined || tooSoon
+      ? previous.lastProgressReadingAt
+      : new Date(now).toISOString();
   if (progress.observable && noProgressChecks >= settings.offlineRetryLimit) {
     return stopWatching(
       `Channel accrued no drop progress across ${noProgressChecks} checks (still ${progress.watchedMinutes} watched minutes)`,
@@ -2941,11 +2960,20 @@ async function shouldKeepWatching(
     playbackChecks,
     noProgressChecks,
     lastWatchedMinutes: progress.watchedMinutes ?? previous.lastWatchedMinutes,
+    lastProgressReadingAt,
     channel: channelFromCheck(previous.channel, check),
     reason: "Keeping current watch tab",
     reasonCode: "keeping_current_watch",
   };
 }
+
+// The least time between two progress readings for a flat one to count as a
+// stall. Under a minute, so the scheduled once-a-minute ticks always count
+// even though each reading lands a little earlier or later within its tick. A
+// baseline and three counted readings then span at least 150 seconds, which
+// crosses two minute boundaries, so a channel that earns cannot read flat for
+// all three.
+const PROGRESS_READING_SPACING_MS = 50_000;
 
 // Whether the session's active watch reward accrued since the last check.
 // `observable` is false when there is no active watch reward or the platform

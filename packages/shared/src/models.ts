@@ -263,6 +263,11 @@ export interface WatchSession {
   // this is what rotates off one that never pays out (#400).
   noProgressChecks?: number;
   lastWatchedMinutes?: number;
+  // When the reading behind `noProgressChecks` and `lastWatchedMinutes` was
+  // taken. A flat reading too soon after it is not counted: watched minutes
+  // move once a minute, and a manual check or follow-up tick can run seconds
+  // after the last one.
+  lastProgressReadingAt?: string;
   errorChecks?: number;
   retryAfter?: string;
   status: "idle" | "starting" | "watching" | "paused" | "error";

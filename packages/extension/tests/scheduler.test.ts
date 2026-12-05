@@ -4020,6 +4020,96 @@ describe("scheduler tick", () => {
       expect(result.state.sessions.twitch.lastWatchedMinutes).toBe(20);
     });
 
+    // Watched minutes move once a minute. A manual check or the tick after a
+    // switch runs seconds after the last reading, so its flat reading is no
+    // evidence of a stall.
+    describe("readings too close together", () => {
+      const secondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
+
+      it("does not count a flat reading seconds after the last one", async () => {
+        const readAt = secondsAgo(10);
+        const result = await tick(
+          { noProgressChecks: 2, lastWatchedMinutes: 20, lastProgressReadingAt: readAt },
+          [campaign("drops")],
+        );
+
+        expect(result.state.sessions.twitch.reasonCode).not.toBe("no_progress");
+        expect(result.state.sessions.twitch).toMatchObject({
+          channel: expect.objectContaining({ username: "old" }),
+          noProgressChecks: 2,
+          lastWatchedMinutes: 20,
+          // The next reading is still measured from the one that counted.
+          lastProgressReadingAt: readAt,
+        });
+      });
+
+      it("counts a flat reading a scheduled tick later", async () => {
+        const result = await tick(
+          { noProgressChecks: 2, lastWatchedMinutes: 20, lastProgressReadingAt: secondsAgo(58) },
+          [campaign("drops")],
+        );
+
+        expect(result.state.sessions.twitch.reasonCode).toBe("no_progress");
+        expect(result.state.sessions.twitch.channel?.username).toBe("fresh");
+      });
+
+      it("still takes progress at once, however soon", async () => {
+        const before = Date.now();
+        const result = await tick(
+          { noProgressChecks: 2, lastWatchedMinutes: 19, lastProgressReadingAt: secondsAgo(5) },
+          [campaign("drops")],
+        );
+
+        expect(result.state.sessions.twitch.noProgressChecks).toBe(0);
+        expect(result.state.sessions.twitch.lastWatchedMinutes).toBe(20);
+        expect(
+          Date.parse(result.state.sessions.twitch.lastProgressReadingAt ?? ""),
+        ).toBeGreaterThanOrEqual(before);
+      });
+
+      it("records when the baseline was read", async () => {
+        const before = Date.now();
+        const result = await tick({}, [campaign("drops")]);
+
+        expect(
+          Date.parse(result.state.sessions.twitch.lastProgressReadingAt ?? ""),
+        ).toBeGreaterThanOrEqual(before);
+      });
+
+      it("counts every reading of a session saved without a reading time", async () => {
+        const result = await tick({ noProgressChecks: 2, lastWatchedMinutes: 20 }, [
+          campaign("drops"),
+        ]);
+
+        expect(result.state.sessions.twitch.reasonCode).toBe("no_progress");
+      });
+
+      it("keeps an earning channel through a burst of manual checks", async () => {
+        // The reported case: two scheduled readings, then manual checks two
+        // and thirteen seconds apart, all before the next minute was credited.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        try {
+          vi.setSystemTime("2026-12-05T20:23:18.000Z");
+          let session: Partial<SchedulerState["sessions"]["twitch"]> = {};
+          for (const at of [
+            "2026-12-05T20:23:18.000Z",
+            "2026-12-05T20:23:20.000Z",
+            "2026-12-05T20:23:29.000Z",
+            "2026-12-05T20:23:31.000Z",
+            "2026-12-05T20:23:45.000Z",
+          ]) {
+            vi.setSystemTime(at);
+            const result = await tick(session, [campaign("drops")]);
+            expect(result.state.sessions.twitch.channel?.username).toBe("old");
+            session = result.state.sessions.twitch;
+          }
+          expect(session.noProgressChecks).toBe(0);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
     // A reward whose progress the platform cannot report must never rotate:
     // "no evidence" is not "no progress".
     it("never rotates a reward whose progress is unreadable", async () => {
