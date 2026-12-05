@@ -266,7 +266,8 @@ export interface WatchSession {
   // When the reading behind `noProgressChecks` and `lastWatchedMinutes` was
   // taken. A flat reading too soon after it is not counted: watched minutes
   // move once a minute, and a manual check or follow-up tick can run seconds
-  // after the last one.
+  // after the last one. Flat readings in the watch's first minutes, counted
+  // from `startedAt`, are not counted either.
   lastProgressReadingAt?: string;
   errorChecks?: number;
   retryAfter?: string;

@@ -2915,19 +2915,23 @@ async function shouldKeepWatching(
   //
   // Trusting Twitch's discovery sources means no availability check rejects a
   // channel any more, so without this a healthy stream that never accrues a
-  // minute would be watched forever (#400). Watched minutes have one-minute
-  // granularity, so a flat reading only counts when it is taken at least
-  // PROGRESS_READING_SPACING_MS after the reading it is compared with. The
-  // scheduled ticks are a minute apart, but a manual check, a claim hand-off or
-  // the tick after a switch runs seconds after another one, and counting those
-  // marked a channel that earns as stalled within a minute.
+  // minute would be watched forever (#400). Two kinds of flat reading are no
+  // evidence of a stall and are skipped rather than counted:
+  // - one taken less than PROGRESS_READING_SPACING_MS after the reading it is
+  //   compared with. Watched minutes move once a minute, and a manual check, a
+  //   claim hand-off or the tick after a switch runs seconds after another one;
+  // - one taken in the first PROGRESS_WARMUP_MS of a watch. The platform can
+  //   take a few minutes to credit a watch that just started on a channel.
   const progress = watchProgress(campaigns, previous);
   const now = Date.now();
-  // A session saved without a reading time compares as NaN, so its reading
-  // counts, as every reading did before.
+  // A session saved without a reading time or start time compares as NaN, so
+  // its reading counts, as every reading did before.
   const sinceLastReading = now - Date.parse(previous.lastProgressReadingAt ?? "");
+  const watchAge = now - Date.parse(previous.startedAt ?? "");
   const tooSoon =
-    progress.observable && !progress.advanced && sinceLastReading < PROGRESS_READING_SPACING_MS;
+    progress.observable
+    && !progress.advanced
+    && (sinceLastReading < PROGRESS_READING_SPACING_MS || watchAge < PROGRESS_WARMUP_MS);
   const noProgressChecks =
     progress.observable && !tooSoon
       ? progress.advanced
@@ -2974,6 +2978,14 @@ async function shouldKeepWatching(
 // crosses two minute boundaries, so a channel that earns cannot read flat for
 // all three.
 const PROGRESS_READING_SPACING_MS = 50_000;
+
+// How long a watch runs before a flat reading counts as a stall. Twitch was
+// seen crediting nothing for four minutes after a watch started on a channel
+// that offered the drop and had earned it before, which the three-reading
+// limit alone took for a stall. A
+// channel that really pays nothing is now left about seven minutes after the
+// watch starts instead of about four.
+const PROGRESS_WARMUP_MS = 5 * 60_000;
 
 // Whether the session's active watch reward accrued since the last check.
 // `observable` is false when there is no active watch reward or the platform

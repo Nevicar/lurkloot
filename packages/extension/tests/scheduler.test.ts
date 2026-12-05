@@ -4110,6 +4110,105 @@ describe("scheduler tick", () => {
       });
     });
 
+    // Twitch can take a few minutes to credit a watch that just started on a
+    // channel, so flat readings early in a watch are no evidence of a stall.
+    describe("a watch that just started", () => {
+      const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+      const dropsAt = (watchedMinutes: number) =>
+        campaign("drops", { rewards: [{ ...reward(), requiredMinutes: 600, watchedMinutes }] });
+      // The watch tab reports a playing video, so only progress decides.
+      const playing = (): SchedulerState["sessions"]["twitch"]["playback"] => ({
+        platform: "twitch",
+        checkedAt: new Date().toISOString(),
+        videoCount: 1,
+        mutedVideoCount: 1,
+        unmutedVideoCount: 0,
+        playingVideoCount: 1,
+        blockedPlaybackCount: 0,
+        documentHidden: true,
+      });
+
+      it("does not count a flat reading in its first five minutes", async () => {
+        const result = await tick(
+          {
+            startedAt: minutesAgo(4),
+            noProgressChecks: 2,
+            lastWatchedMinutes: 20,
+            lastProgressReadingAt: minutesAgo(1),
+          },
+          [campaign("drops")],
+        );
+
+        expect(result.state.sessions.twitch.reasonCode).not.toBe("no_progress");
+        expect(result.state.sessions.twitch.noProgressChecks).toBe(2);
+      });
+
+      it("counts flat readings once five minutes have passed", async () => {
+        const result = await tick(
+          {
+            startedAt: minutesAgo(6),
+            noProgressChecks: 2,
+            lastWatchedMinutes: 20,
+            lastProgressReadingAt: minutesAgo(1),
+          },
+          [campaign("drops")],
+        );
+
+        expect(result.state.sessions.twitch.reasonCode).toBe("no_progress");
+      });
+
+      it("keeps a channel the platform credits only after four minutes", async () => {
+        // The reported case: a watch started on a channel at 20:33 read 98
+        // minutes at every scheduled check until 20:37 and was left as stalled,
+        // though Twitch listed the campaign on that channel and it had earned
+        // minutes there earlier. Here the platform starts crediting at 20:38.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        try {
+          let session: Partial<SchedulerState["sessions"]["twitch"]> = {
+            startedAt: "2026-12-05T20:33:14.000Z",
+          };
+          for (const [at, minutes] of [
+            ["2026-12-05T20:33:14.000Z", 98],
+            ["2026-12-05T20:34:12.000Z", 98],
+            ["2026-12-05T20:35:12.000Z", 98],
+            ["2026-12-05T20:36:12.000Z", 98],
+            ["2026-12-05T20:37:12.000Z", 98],
+            ["2026-12-05T20:38:12.000Z", 99],
+            ["2026-12-05T20:39:12.000Z", 100],
+          ] as const) {
+            vi.setSystemTime(at);
+            const result = await tick({ ...session, playback: playing() }, [dropsAt(minutes)]);
+            expect(result.state.sessions.twitch.channel?.username).toBe("old");
+            session = result.state.sessions.twitch;
+          }
+          expect(session).toMatchObject({ noProgressChecks: 0, lastWatchedMinutes: 100 });
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it("still leaves a channel that earns nothing after the warm-up", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        try {
+          let session: Partial<SchedulerState["sessions"]["twitch"]> = {
+            startedAt: "2026-12-05T20:00:00.000Z",
+          };
+          let left: string | undefined;
+          for (let minute = 0; minute <= 10 && !left; minute += 1) {
+            vi.setSystemTime(`2026-12-05T20:${String(minute).padStart(2, "0")}:05.000Z`);
+            const result = await tick({ ...session, playback: playing() }, [dropsAt(98)]);
+            if (result.state.sessions.twitch.reasonCode === "no_progress") left = `20:0${minute}`;
+            session = result.state.sessions.twitch;
+          }
+          // Baseline at 20:00, skipped through the warm-up, then three counted
+          // flat readings.
+          expect(left).toBe("20:07");
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+    });
+
     // A reward whose progress the platform cannot report must never rotate:
     // "no evidence" is not "no progress".
     it("never rotates a reward whose progress is unreadable", async () => {
