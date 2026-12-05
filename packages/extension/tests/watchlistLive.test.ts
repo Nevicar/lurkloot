@@ -43,10 +43,10 @@ describe("watchlistLiveFromSnapshot", () => {
       observedAt,
       idleCandidates: [
         observation(
-          kickChannel("DropHouse", {
-            displayName: "DropHouse",
-            viewerCount: 2466,
-            categoryName: "Grand Theft Auto VI",
+          kickChannel("LiveFriend", {
+            displayName: "LiveFriend",
+            viewerCount: 1234,
+            categoryName: "Example Game",
           }),
           true,
         ),
@@ -56,11 +56,11 @@ describe("watchlistLiveFromSnapshot", () => {
     expect(live).toEqual({
       observedAt: "2026-12-05T16:00:00.000Z",
       rows: {
-        drophouse: {
+        livefriend: {
           live: true,
-          viewerCount: 2466,
-          categoryName: "Grand Theft Auto VI",
-          displayName: "DropHouse",
+          viewerCount: 1234,
+          categoryName: "Example Game",
+          displayName: "LiveFriend",
         },
         sleepy: { live: false },
       },
@@ -70,9 +70,9 @@ describe("watchlistLiveFromSnapshot", () => {
   it("drops a display name that only repeats the login", () => {
     const live = watchlistLiveFromSnapshot({
       observedAt: 0,
-      idleCandidates: [observation(kickChannel("drophouse", { displayName: "drophouse" }), true)],
+      idleCandidates: [observation(kickChannel("livefriend", { displayName: "livefriend" }), true)],
     });
-    expect(live?.rows.drophouse).toEqual({ live: true });
+    expect(live?.rows.livefriend).toEqual({ live: true });
   });
 
   it("publishes nothing without a snapshot", () => {
@@ -86,13 +86,13 @@ describe("freshWatchlistLiveRow", () => {
     watchlistLive: {
       kick: {
         observedAt: new Date(now - ageMs).toISOString(),
-        rows: { drophouse: { live: true }, sleepy: { live: false } },
+        rows: { livefriend: { live: true }, sleepy: { live: false } },
       },
     },
   });
 
   it("returns the observed row while the refresh is recent", () => {
-    expect(freshWatchlistLiveRow(stateAt(60_000), "kick", "DropHouse", 1, now)).toEqual({
+    expect(freshWatchlistLiveRow(stateAt(60_000), "kick", "LiveFriend", 1, now)).toEqual({
       live: true,
     });
     expect(freshWatchlistLiveRow(stateAt(60_000), "kick", "sleepy", 1, now)).toEqual({
@@ -102,7 +102,7 @@ describe("freshWatchlistLiveRow", () => {
 
   it("treats a row the refresh did not observe as unknown", () => {
     expect(freshWatchlistLiveRow(stateAt(60_000), "kick", "newcomer", 1, now)).toBeUndefined();
-    expect(freshWatchlistLiveRow(stateAt(60_000), "twitch", "drophouse", 1, now)).toBeUndefined();
+    expect(freshWatchlistLiveRow(stateAt(60_000), "twitch", "livefriend", 1, now)).toBeUndefined();
   });
 
   it("ages a status out once the platform stops refreshing", () => {
@@ -134,15 +134,15 @@ describe("streamerItemFromFallback", () => {
     const session: WatchSession = {
       ...idleSession(),
       status: "watching",
-      channel: kickChannel("drophouse", {
-        displayName: "DropHouse",
+      channel: kickChannel("livefriend", {
+        displayName: "LiveFriend",
         categoryName: "GTA VI",
         viewerCount: 2000,
       }),
     };
-    expect(streamerItemFromFallback("drophouse", session, t, { live: false })).toEqual({
-      id: "drophouse",
-      name: "DropHouse",
+    expect(streamerItemFromFallback("livefriend", session, t, { live: false })).toEqual({
+      id: "livefriend",
+      name: "LiveFriend",
       live: true,
       subtitle: "GTA VI",
       viewers: 2000,
@@ -153,18 +153,18 @@ describe("streamerItemFromFallback", () => {
   // because only the watched channel could ever show as live.
   it("shows a live row that is not being watched as live", () => {
     expect(
-      streamerItemFromFallback("drophouse", idleSession(), t, {
+      streamerItemFromFallback("livefriend", idleSession(), t, {
         live: true,
-        viewerCount: 2466,
-        categoryName: "Grand Theft Auto VI",
-        displayName: "DropHouse",
+        viewerCount: 1234,
+        categoryName: "Example Game",
+        displayName: "LiveFriend",
       }),
     ).toEqual({
-      id: "drophouse",
-      name: "DropHouse",
+      id: "livefriend",
+      name: "LiveFriend",
       live: true,
-      subtitle: "Grand Theft Auto VI",
-      viewers: 2466,
+      subtitle: "Example Game",
+      viewers: 1234,
     });
   });
 
@@ -197,12 +197,12 @@ describe("watchlist live state", () => {
     const committed: SchedulerState = {
       ...structuredClone(DEFAULT_STATE),
       watchlistLive: {
-        kick: { observedAt: "2026-12-05T16:00:00.000Z", rows: { drophouse: { live: true } } },
+        kick: { observedAt: "2026-12-05T16:00:00.000Z", rows: { livefriend: { live: true } } },
       },
     };
     expect(mergePlatformState(stored, committed, "kick").watchlistLive).toEqual({
       twitch: { observedAt: "2026-12-05T15:59:00.000Z", rows: { streamer: { live: true } } },
-      kick: { observedAt: "2026-12-05T16:00:00.000Z", rows: { drophouse: { live: true } } },
+      kick: { observedAt: "2026-12-05T16:00:00.000Z", rows: { livefriend: { live: true } } },
     });
   });
 
@@ -210,7 +210,7 @@ describe("watchlist live state", () => {
     const settings = structuredClone(DEFAULT_SETTINGS);
     settings.platform.kick.enabled = true;
     settings.platform.twitch.enabled = false;
-    settings.platform.kick.watchlistChannels = ["drophouse"];
+    settings.platform.kick.watchlistChannels = ["livefriend"];
     const state = structuredClone(DEFAULT_STATE);
     state.authHealth.kick = { status: "healthy" };
     const adapter = (platform: "twitch" | "kick"): SchedulerTestAdapter => ({
@@ -223,7 +223,7 @@ describe("watchlist live state", () => {
       claimReward: async () => true,
     });
     const watchlistLive = {
-      kick: { observedAt: new Date().toISOString(), rows: { drophouse: { live: true } } },
+      kick: { observedAt: new Date().toISOString(), rows: { livefriend: { live: true } } },
     };
     const result = await runSchedulerTick(
       state,
@@ -248,7 +248,7 @@ describe("watchlist live state", () => {
           kick: {
             ...DEFAULT_SETTINGS.platform.kick,
             enabled: true,
-            watchlistChannels: ["DropHouse", "sleepy"],
+            watchlistChannels: ["LiveFriend", "sleepy"],
           },
         },
       }),
@@ -274,8 +274,8 @@ describe("watchlist live state", () => {
       live: candidate.username !== "sleepy",
       categoryMatches: true,
       candidate:
-        candidate.username === "drophouse"
-          ? { ...candidate, viewerCount: 2466, categoryName: "Grand Theft Auto VI" }
+        candidate.username === "livefriend"
+          ? { ...candidate, viewerCount: 1234, categoryName: "Example Game" }
           : candidate,
     }));
 
@@ -287,7 +287,7 @@ describe("watchlist live state", () => {
       channel: { username: "dropper" },
     });
     expect(env.state.watchlistLive?.kick?.rows).toEqual({
-      drophouse: { live: true, viewerCount: 2466, categoryName: "Grand Theft Auto VI" },
+      livefriend: { live: true, viewerCount: 1234, categoryName: "Example Game" },
       sleepy: { live: false },
     });
     const rows = env.settings.platform.kick.watchlistChannels.map((username) =>
@@ -300,11 +300,11 @@ describe("watchlist live state", () => {
     );
     expect(rows).toEqual([
       {
-        id: "DropHouse",
-        name: "DropHouse",
+        id: "LiveFriend",
+        name: "LiveFriend",
         live: true,
-        subtitle: "Grand Theft Auto VI",
-        viewers: 2466,
+        subtitle: "Example Game",
+        viewers: 1234,
       },
       { id: "sleepy", name: "sleepy", live: false, subtitle: "Offline" },
     ]);
