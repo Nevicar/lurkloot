@@ -154,6 +154,7 @@ describe("settings registry", () => {
         "general.drops.autoClaim",
         "general.drops.skipUnfinishable",
         "general.drops.preferKnownChannels",
+        "general.drops.completedByRewardFilter",
         "general.drops.forgetExcluded",
         "general.farmingTabs.tabless",
         "general.farmingTabs.autoClose",
