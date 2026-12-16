@@ -194,7 +194,7 @@ account:
   `excludedCampaignIds`, `unlinkedCampaigns`, `categories`, `favouriteCategories`,
   `blockedCategories`, `subscribedRewardMarks` and `alwaysEnterChat`. A Twitch account also has
   `autoClaimChannelPoints`, `channelPointsPushClaim`, `strictCampaignAvailability`,
-  `twitchExtensions` and the [watch streak settings](#watch-streaks), and a Kick account has
+  `endingBeforeDailyRewards`, `twitchExtensions` and the [watch streak settings](#watch-streaks), and a Kick account has
   `autoClaimChallenges`.
 
 A setting left out has its default, never another account's value, and an account without an entry

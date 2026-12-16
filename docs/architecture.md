@@ -1763,6 +1763,18 @@ then. Pin order is never changed. `rankCampaigns` takes `now`, so the order is
 a function of time; `ranking.test.ts` and `twitchRewardCampaigns.test.ts`
 cover the climb, the fall back after a grant, the filter, and the tiers.
 
+With Twitch's `endingBeforeDailyRewards` on (off by default), a campaign about
+to end can go ahead of those windows (`rankPromotions`). Per group, a tier or
+in tier 2 one favourite game, it sums the watch time the other campaigns'
+open windows still need today (the longest open repeat reward of each). A
+campaign goes first when some reward it farms is `feasible` now but
+`insufficient_time` after that wait, judged with `deadlineSafetyMarginMinutes`.
+Only campaigns `evaluateCampaignFarming` would farm count or move, so the
+popup, which ranks Skipped campaigns too, keeps the scheduler's order. The
+comparison is one precomputed level per campaign (2 lifted, 1 open window, 0
+otherwise), which keeps the sort transitive; it is a check per campaign, not a
+schedule, so two lifted campaigns still order by kind and strategy.
+
 Eligibility is always decided before ranking (`evaluateCampaignFarming`), so a
 pin can never rescue a campaign an exclusion, a block or a class filter refused.
 The one place a campaign's ranking group feeds eligibility is the reward kinds
