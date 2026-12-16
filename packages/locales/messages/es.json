@@ -2333,6 +2333,9 @@
   "rankReasonAvailability": {
     "message": "Menos canales que las de abajo"
   },
+  "rankReasonRewardType": {
+    "message": "Tipo de recompensa priorizado"
+  },
   "queueEditFavourites": {
     "message": "Editar"
   },

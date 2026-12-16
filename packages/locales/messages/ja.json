@@ -2333,6 +2333,9 @@
   "rankReasonAvailability": {
     "message": "下より配信チャンネルが少ない"
   },
+  "rankReasonRewardType": {
+    "message": "報酬の種類を優先"
+  },
   "queueEditFavourites": {
     "message": "編集"
   },

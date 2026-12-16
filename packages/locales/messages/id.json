@@ -2333,6 +2333,9 @@
   "rankReasonAvailability": {
     "message": "Lebih sedikit saluran dari yang di bawah"
   },
+  "rankReasonRewardType": {
+    "message": "Jenis hadiah diprioritaskan"
+  },
   "queueEditFavourites": {
     "message": "Ubah"
   },

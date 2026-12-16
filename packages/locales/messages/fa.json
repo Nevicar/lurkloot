@@ -2333,6 +2333,9 @@
   "rankReasonAvailability": {
     "message": "کانال‌هایش از موارد پایین‌تر کمتر است"
   },
+  "rankReasonRewardType": {
+    "message": "نوع جایزه اولویت دارد"
+  },
   "queueEditFavourites": {
     "message": "ویرایش"
   },
