@@ -2261,6 +2261,12 @@
   "campaignFactWhyRank": {
     "message": "Mengapa peringkat ini"
   },
+  "campaignFactRewardType": {
+    "message": "Jenis hadiah"
+  },
+  "campaignFactRewardTypes": {
+    "message": "Jenis hadiah"
+  },
   "campaignMoreChannels": {
     "message": "+$1 lagi"
   },
@@ -2317,9 +2323,6 @@
   },
   "rankReasonAvailability": {
     "message": "Lebih sedikit saluran dari yang di bawah"
-  },
-  "rankReasonRewardOrder": {
-    "message": "Jenis hadiah: $1"
   },
   "queueEditFavourites": {
     "message": "Ubah"

@@ -2261,6 +2261,12 @@
   "campaignFactWhyRank": {
     "message": "यह रैंक क्यों"
   },
+  "campaignFactRewardType": {
+    "message": "इनाम का प्रकार"
+  },
+  "campaignFactRewardTypes": {
+    "message": "इनाम के प्रकार"
+  },
   "campaignMoreChannels": {
     "message": "+$1 और"
   },
@@ -2317,9 +2323,6 @@
   },
   "rankReasonAvailability": {
     "message": "नीचे वालों से कम चैनल"
-  },
-  "rankReasonRewardOrder": {
-    "message": "पुरस्कार प्रकार: $1"
   },
   "queueEditFavourites": {
     "message": "बदलें"

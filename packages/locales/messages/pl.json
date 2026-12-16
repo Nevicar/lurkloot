@@ -2261,6 +2261,12 @@
   "campaignFactWhyRank": {
     "message": "Dlaczego ta pozycja"
   },
+  "campaignFactRewardType": {
+    "message": "Typ nagrody"
+  },
+  "campaignFactRewardTypes": {
+    "message": "Typy nagród"
+  },
   "campaignMoreChannels": {
     "message": "+$1 więcej"
   },
@@ -2317,9 +2323,6 @@
   },
   "rankReasonAvailability": {
     "message": "Mniej kanałów niż te poniżej"
-  },
-  "rankReasonRewardOrder": {
-    "message": "Typ nagrody: $1"
   },
   "queueEditFavourites": {
     "message": "Edytuj"

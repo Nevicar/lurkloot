@@ -2261,6 +2261,12 @@
   "campaignFactWhyRank": {
     "message": "为何排在这里"
   },
+  "campaignFactRewardType": {
+    "message": "奖励类型"
+  },
+  "campaignFactRewardTypes": {
+    "message": "奖励类型"
+  },
   "campaignMoreChannels": {
     "message": "另有 $1 个"
   },
@@ -2317,9 +2323,6 @@
   },
   "rankReasonAvailability": {
     "message": "频道比下方的更少"
-  },
-  "rankReasonRewardOrder": {
-    "message": "奖励类型：$1"
   },
   "queueEditFavourites": {
     "message": "编辑"

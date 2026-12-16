@@ -2261,6 +2261,12 @@
   "campaignFactWhyRank": {
     "message": "دلیل این رتبه"
   },
+  "campaignFactRewardType": {
+    "message": "نوع جایزه"
+  },
+  "campaignFactRewardTypes": {
+    "message": "انواع جایزه"
+  },
   "campaignMoreChannels": {
     "message": "$1 کانال دیگر"
   },
@@ -2317,9 +2323,6 @@
   },
   "rankReasonAvailability": {
     "message": "کانال‌هایش از موارد پایین‌تر کمتر است"
-  },
-  "rankReasonRewardOrder": {
-    "message": "نوع پاداش: $1"
   },
   "queueEditFavourites": {
     "message": "ویرایش"
