@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Type de récompense prioritaire"
   },
+  "rankReasonRepeatWindow": {
+    "message": "La récompense du jour peut encore être obtenue"
+  },
   "queueEditFavourites": {
     "message": "Modifier"
   },

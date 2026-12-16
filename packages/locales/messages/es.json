@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Tipo de recompensa priorizado"
   },
+  "rankReasonRepeatWindow": {
+    "message": "La recompensa de hoy aún se puede obtener"
+  },
   "queueEditFavourites": {
     "message": "Editar"
   },

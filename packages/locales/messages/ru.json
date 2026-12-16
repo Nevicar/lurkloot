@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Тип награды в приоритете"
   },
+  "rankReasonRepeatWindow": {
+    "message": "Награду за сегодня ещё можно получить"
+  },
   "queueEditFavourites": {
     "message": "Изменить"
   },

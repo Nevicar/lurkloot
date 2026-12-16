@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "نوع المكافأة له أولوية"
   },
+  "rankReasonRepeatWindow": {
+    "message": "مكافأة اليوم ما زال يمكن كسبها"
+  },
   "queueEditFavourites": {
     "message": "تعديل"
   },

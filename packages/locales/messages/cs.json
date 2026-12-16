@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Typ odměny upřednostněn"
   },
+  "rankReasonRepeatWindow": {
+    "message": "Dnešní odměnu lze ještě získat"
+  },
   "queueEditFavourites": {
     "message": "Upravit"
   },

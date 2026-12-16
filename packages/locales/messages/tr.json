@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Ödül türü öncelikli"
   },
+  "rankReasonRepeatWindow": {
+    "message": "Bugünün ödülü hâlâ kazanılabilir"
+  },
   "queueEditFavourites": {
     "message": "Düzenle"
   },

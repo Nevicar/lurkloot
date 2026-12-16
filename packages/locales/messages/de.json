@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Belohnungstyp priorisiert"
   },
+  "rankReasonRepeatWindow": {
+    "message": "Die heutige Belohnung ist noch erreichbar"
+  },
   "queueEditFavourites": {
     "message": "Bearbeiten"
   },

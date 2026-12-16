@@ -2336,6 +2336,9 @@
   "rankReasonRewardType": {
     "message": "Jenis hadiah diprioritaskan"
   },
+  "rankReasonRepeatWindow": {
+    "message": "Hadiah hari ini masih bisa didapatkan"
+  },
   "queueEditFavourites": {
     "message": "Ubah"
   },
