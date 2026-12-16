@@ -1166,6 +1166,15 @@
   "rewardKindEmote": {
     "message": "إيموتات"
   },
+  "rewardKindItemOne": {
+    "message": "عنصر داخل اللعبة"
+  },
+  "rewardKindBadgeOne": {
+    "message": "شارة"
+  },
+  "rewardKindEmoteOne": {
+    "message": "إيموت"
+  },
   "rewardKindOrderTitle": {
     "message": "الترتيب حسب نوع المكافأة"
   },

@@ -1166,6 +1166,15 @@
   "rewardKindEmote": {
     "message": "Emote"
   },
+  "rewardKindItemOne": {
+    "message": "Item dalam game"
+  },
+  "rewardKindBadgeOne": {
+    "message": "Lencana"
+  },
+  "rewardKindEmoteOne": {
+    "message": "Emote"
+  },
   "rewardKindOrderTitle": {
     "message": "Urutkan menurut jenis hadiah"
   },
