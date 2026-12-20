@@ -32,6 +32,8 @@ A higher source takes over as soon as it has something, even in the middle of a 
 
 Use the up and down buttons next to each source. **Reset priority** puts back the defaults. The change applies within a minute.
 
+The sidebar lists the same sources in the same order, so you can also reorder them there. Point at a source and drag it by the grip that appears at the end of its row. With the keyboard, tab to the grip, press Space to pick the source up, move it with the arrow keys and press Space again to put it down. The new order is saved just as if you had changed it in Settings. While the sidebar is collapsed to icons it shows the order but has no grips. A source that is hidden from the sidebar, such as a switched-off extension, keeps its place in the order.
+
 Common changes:
 
 - **Watchlist first.** Move **Watchlist** above **Drops** to watch your own channels whenever one is live, and farm drops only when none is.

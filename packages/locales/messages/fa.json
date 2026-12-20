@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "بازی دیگری پیدا نشد."
   },
-  "navExtensions": {
-    "message": "اکستنشن‌ها"
-  },
-  "navGroupOthers": {
-    "message": "سایر موارد"
-  },
   "kickLevelSummary": {
     "message": "سطح Kick $1 · $2٪ تا سطح $3"
   },

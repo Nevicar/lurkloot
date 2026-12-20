@@ -18,6 +18,7 @@ import {
 import {
   DEFAULT_WATCH_SOURCE_PRIORITY,
   normalizeWatchSourcePriority,
+  reorderShownWatchSources,
 } from "@lurkloot/shared/watchSources";
 
 const twitchDefaults = ["drops", "nopixel", "fortnite", "alienware", "watchlist"];
@@ -176,5 +177,38 @@ describe("watch-source settings", () => {
         .settings,
     ).toEqual(withoutUnexportedSettings(changed));
     expect(DEFAULT_SETTINGS.platform.twitch.watchSourcePriority).toEqual(twitchDefaults);
+  });
+});
+
+describe("reordering the shown watch sources", () => {
+  const order = ["drops", "nopixel", "fortnite", "alienware", "watchlist"] as const;
+
+  it("keeps each hidden source in its slot", () => {
+    const shown = new Set(["drops", "alienware", "watchlist"] as const);
+    expect(reorderShownWatchSources(order, shown, ["watchlist", "drops", "alienware"])).toEqual([
+      "watchlist",
+      "nopixel",
+      "fortnite",
+      "drops",
+      "alienware",
+    ]);
+  });
+
+  it("holds every source once whatever the new list says", () => {
+    const shown = new Set(["drops", "nopixel", "watchlist"] as const);
+    // A duplicate, a hidden source, an unknown one, and a shown one left out.
+    const next = ["watchlist", "watchlist", "fortnite", "nopixel", "kick"] as never[];
+    expect(reorderShownWatchSources(order, shown, next)).toEqual([
+      "watchlist",
+      "nopixel",
+      "fortnite",
+      "alienware",
+      "drops",
+    ]);
+  });
+
+  it("leaves the order as it was when nothing moved", () => {
+    const shown = new Set(order);
+    expect(reorderShownWatchSources(order, shown, [...order])).toEqual([...order]);
   });
 });

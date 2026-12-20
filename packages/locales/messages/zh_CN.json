@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "未找到其他游戏。"
   },
-  "navExtensions": {
-    "message": "扩展"
-  },
-  "navGroupOthers": {
-    "message": "其他"
-  },
   "kickLevelSummary": {
     "message": "Kick 等级 $1 · 距离 $3 级 $2%"
   },

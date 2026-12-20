@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "다른 게임을 찾을 수 없습니다."
   },
-  "navExtensions": {
-    "message": "확장 프로그램"
-  },
-  "navGroupOthers": {
-    "message": "기타"
-  },
   "kickLevelSummary": {
     "message": "Kick 레벨 $1 · 레벨 $3까지 $2%"
   },

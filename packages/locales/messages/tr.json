@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "Başka oyun bulunamadı."
   },
-  "navExtensions": {
-    "message": "Eklentiler"
-  },
-  "navGroupOthers": {
-    "message": "Diğer"
-  },
   "kickLevelSummary": {
     "message": "Kick seviyesi $1 · seviye $3 için %$2"
   },

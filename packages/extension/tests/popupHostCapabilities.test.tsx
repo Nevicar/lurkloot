@@ -182,7 +182,7 @@ describe("popup host capabilities", () => {
     // Hidden, not disabled: the group and its rows are not in the DOM at all.
     expect(container.querySelector('[id="settings-section-general.farmingTabs"]')).toBeNull();
     expect(container.querySelector('[id="settings-section-twitch.extensions"]')).toBeNull();
-    expect(container.querySelector('[data-rail-group="navExtensions"]')).toBeNull();
+    expect(container.querySelector('[data-tour="rail-extensions"]')).toBeNull();
     expect(container.querySelector('button[data-view="nopixel"]')).toBeNull();
     expect(container.querySelector('button[data-view="fortnite"]')).toBeNull();
     expect(shownSources(container)).toEqual(["drops", "watchlist"]);

@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "Tidak ada game lain ditemukan."
   },
-  "navExtensions": {
-    "message": "Ekstensi"
-  },
-  "navGroupOthers": {
-    "message": "Lainnya"
-  },
   "kickLevelSummary": {
     "message": "Level Kick $1 · $2% menuju level $3"
   },

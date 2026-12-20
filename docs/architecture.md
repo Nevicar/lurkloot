@@ -2832,7 +2832,15 @@ The popup is a controller UI, not a platform client. It requests snapshots and s
 
 The popup is a workspace: a rail carries the platform switch and one entry per
 destination — Queue, Completed, Games, Watchlist, Extensions (Twitch only),
-Activity, Settings — with the now-farming strip above all of them. Platform and
+Activity, Settings — with the now-farming strip above all of them. The watch
+sources among them (the Drops group, each Twitch Extension provider listed and
+Watchlist) form one list in the platform's `watchSourcePriority` order
+(`WatchSourceList` in `shell.tsx`), so the rail reads as what is watched first.
+With labels showing, each source has a grip: a drag, by pointer or keyboard,
+saves the new order through the same settings patch and targeted tick as
+Settings' Watch sources list. `reorderShownWatchSources` in
+`@lurkloot/shared/watchSources` fills only the listed sources' slots, so a
+source the rail does not show keeps its place. Platform and
 destination are independent axes; a destination that exists on one platform only
 falls back to the Queue when the platform changes under it.
 

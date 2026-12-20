@@ -446,7 +446,9 @@ describe("combined drops page", () => {
       windowFrame: COMBINED,
     });
     expect(
-      container.querySelector('nav button[data-view="queue"] + button[data-view="watchlist"]'),
+      container.querySelector(
+        'nav [data-rail-source="drops"]:has(button[data-view="queue"]) + [data-rail-source="watchlist"]',
+      ),
     ).not.toBeNull();
     expect(railHas(container, "queue")).toBe(true);
     expect(railHas(container, "completed")).toBe(false);

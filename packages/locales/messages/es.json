@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "No se encontraron más juegos."
   },
-  "navExtensions": {
-    "message": "Extensiones"
-  },
-  "navGroupOthers": {
-    "message": "Otros"
-  },
   "kickLevelSummary": {
     "message": "Nivel de Kick $1 · $2% hacia el nivel $3"
   },

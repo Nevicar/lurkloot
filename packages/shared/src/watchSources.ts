@@ -60,3 +60,23 @@ export function normalizePlatformWatchSourcePriority(
         : undefined;
   return normalizeWatchSourcePriority(platform, priority);
 }
+
+// The watch order after the sources a list shows were put in `next`, such as
+// the sidebar's after a drag. Each source it does not show, such as an
+// extension that is switched off or retired, keeps its slot, so reordering
+// what the user can see never moves what they cannot. `next` fills the shown
+// slots in order. A source in it that is not shown, or not in the order, is
+// ignored, and a shown one it leaves out follows in its old order, so the
+// result always holds each source once.
+export function reorderShownWatchSources(
+  order: readonly WatchSourceId[],
+  shown: ReadonlySet<WatchSourceId>,
+  next: readonly WatchSourceId[],
+): WatchSourceId[] {
+  const placed = [...new Set(next)].filter((source) => shown.has(source) && order.includes(source));
+  const queue = [
+    ...placed,
+    ...order.filter((source) => shown.has(source) && !placed.includes(source)),
+  ];
+  return order.map((source) => (shown.has(source) ? queue.shift()! : source));
+}

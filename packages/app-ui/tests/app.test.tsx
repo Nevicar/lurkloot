@@ -386,8 +386,8 @@ describe("app over the control plane", () => {
     const { container } = await mountApp();
 
     // The rail lists a Twitch Extension provider once it is switched on, and
-    // the fixture has none on, so no Extensions group yet. Accounts is there.
-    expect(container.querySelector('[data-rail-group="navExtensions"]')).toBeNull();
+    // the fixture has none on, so no extension yet. Accounts is there.
+    expect(container.querySelector('[data-tour="rail-extensions"]')).toBeNull();
     expect(container.querySelector('button[data-view="nopixel"]')).toBeNull();
     // Fortnite is retired: its extension is gone from Twitch.
     expect(container.querySelector('button[data-view="fortnite"]')).toBeNull();

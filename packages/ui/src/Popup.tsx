@@ -2124,6 +2124,12 @@ export function PopupFrame({
       counts: railCounts,
       sourceOrder,
       liveSource,
+      // Dragging a source in the rail saves the order as Settings does.
+      onSourceOrderChange: (watchSourcePriority) =>
+        updateSettings(
+          { platform: { [platform]: { watchSourcePriority } } },
+          { tickAfterSave: true, tickAfterSavePlatforms: [platform] },
+        ),
       twitchExtensions: settings.twitchExtensions,
       presentation: automationPresentationByPlatform,
       version: adapter.version,

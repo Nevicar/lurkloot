@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "कोई और गेम नहीं मिला।"
   },
-  "navExtensions": {
-    "message": "एक्सटेंशन"
-  },
-  "navGroupOthers": {
-    "message": "अन्य"
-  },
   "kickLevelSummary": {
     "message": "Kick लेवल $1 · लेवल $3 तक $2%"
   },

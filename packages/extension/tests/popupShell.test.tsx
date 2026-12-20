@@ -89,10 +89,10 @@ describe("popup workspace shell", () => {
     }
   });
 
-  it("lists no Twitch extensions, heading included, while none is switched on", async () => {
+  it("lists no Twitch extensions while none is switched on", async () => {
     const container = await mountPopup();
 
-    expect(container.querySelector('[data-rail-group="navExtensions"]')).toBeNull();
+    expect(container.querySelector('[data-tour="rail-extensions"]')).toBeNull();
     for (const view of ["nopixel", "fortnite", "alienware"]) {
       expect(rail(container, view), view).toBeNull();
     }
@@ -379,26 +379,39 @@ describe("workspace rail sources", () => {
     return container;
   }
 
+  // The rail's watch sources, top to bottom.
   const sources = (container: Element): string[] =>
-    [...container.querySelectorAll<HTMLButtonElement>("button[data-view]")]
-      .map((button) => button.dataset.view!)
-      .filter((view) => ["nopixel", "fortnite", "watchlist"].includes(view));
+    [...container.querySelectorAll<HTMLElement>("[data-rail-source]")].map(
+      (entry) => entry.dataset.railSource!,
+    );
 
-  const group = (container: Element, key: string): string[] =>
-    [
-      ...container.querySelectorAll<HTMLButtonElement>(
-        `[data-rail-group="${key}"] button[data-view]`,
-      ),
-    ].map((button) => button.dataset.view!);
-
-  it("groups the Twitch extensions apart from the other sources, each in watch order", () => {
+  it("lists every watch source, Drops included, in watch order", () => {
     const container = mountRail({
       sourceOrder: ["watchlist", "drops", "fortnite", "nopixel"],
     });
-    expect(group(container, "navExtensions")).toEqual(["fortnite", "nopixel"]);
-    expect(group(container, "navGroupOthers")).toEqual(["watchlist"]);
-    // Extensions first, then the rest, whatever the watch order.
-    expect(sources(container)).toEqual(["fortnite", "nopixel", "watchlist"]);
+    expect(sources(container)).toEqual(["watchlist", "drops", "fortnite", "nopixel"]);
+    // Drops keeps its pages under its heading wherever it sits.
+    expect(
+      [
+        ...container.querySelectorAll<HTMLButtonElement>(
+          '[data-rail-group="navGroupDrops"] button[data-view]',
+        ),
+      ].map((button) => button.dataset.view),
+    ).toEqual(["queue", "completed", "games"]);
+    // The tour's Extensions step points at the first extension.
+    expect(
+      container.querySelector<HTMLElement>('[data-tour="rail-extensions"]')?.dataset.railSource,
+    ).toBe("fortnite");
+  });
+
+  it("lists Drops as one entry beside the others on a combined drops page", () => {
+    const container = mountRail({
+      combineDropViews: true,
+      sourceOrder: ["nopixel", "watchlist", "drops", "fortnite"],
+    });
+    expect(sources(container)).toEqual(["nopixel", "watchlist", "drops", "fortnite"]);
+    expect(container.querySelector('[data-rail-group="navGroupDrops"]')).toBeNull();
+    expect(rail(container, "completed")).toBeNull();
   });
 
   const extensions = (on: Array<"nopixel" | "fortnite" | "alienware">) => ({
@@ -409,20 +422,18 @@ describe("workspace rail sources", () => {
 
   it("lists only the extensions that are switched on", () => {
     const container = mountRail({ twitchExtensions: extensions(["fortnite"]) });
-    expect(group(container, "navExtensions")).toEqual(["fortnite"]);
-    expect(group(container, "navGroupOthers")).toEqual(["watchlist"]);
+    expect(sources(container)).toEqual(["drops", "fortnite", "watchlist"]);
   });
 
-  it("leaves out the Extensions heading when none is switched on", () => {
+  it("lists no extension while none is switched on", () => {
     const container = mountRail({ twitchExtensions: extensions([]) });
-    expect(container.querySelector('[data-rail-group="navExtensions"]')).toBeNull();
-    expect(container.textContent).not.toContain("navExtensions");
-    expect(group(container, "navGroupOthers")).toEqual(["watchlist"]);
+    expect(sources(container)).toEqual(["drops", "watchlist"]);
+    expect(container.querySelector('[data-tour="rail-extensions"]')).toBeNull();
   });
 
   it("keeps a switched-off extension while its page is open", () => {
     const container = mountRail({ view: "nopixel", twitchExtensions: extensions([]) });
-    expect(group(container, "navExtensions")).toEqual(["nopixel"]);
+    expect(sources(container)).toEqual(["drops", "nopixel", "watchlist"]);
     expect(rail(container, "nopixel")?.getAttribute("aria-current")).toBe("page");
   });
 
@@ -435,10 +446,37 @@ describe("workspace rail sources", () => {
   });
 
   it("keeps Twitch-only sources off the Kick rail whatever the order says", () => {
-    const container = mountRail({ platform: "kick", sourceOrder: ["drops", "watchlist"] });
-    expect(sources(container)).toEqual(["watchlist"]);
-    // With no extensions on Kick, the group and its heading are left out.
-    expect(container.querySelector('[data-rail-group="navExtensions"]')).toBeNull();
+    const container = mountRail({
+      platform: "kick",
+      sourceOrder: ["watchlist", "nopixel", "drops"],
+    });
+    expect(sources(container)).toEqual(["watchlist", "drops"]);
+  });
+
+  const grips = (container: Element): string[] =>
+    [...container.querySelectorAll<HTMLElement>("[data-rail-drag]")].map(
+      (grip) => grip.closest<HTMLElement>("[data-rail-source]")!.dataset.railSource!,
+    );
+
+  it("gives each source a named grip once the order can be saved", () => {
+    expect(grips(mountRail({}))).toEqual([]);
+    act(() => root?.unmount());
+    root = undefined;
+    const container = mountRail({ onSourceOrderChange: () => undefined });
+    expect(grips(container)).toEqual(["drops", "nopixel", "fortnite", "watchlist"]);
+    expect(
+      container
+        .querySelector('[data-rail-source="watchlist"] [data-rail-drag]')
+        ?.getAttribute("aria-label"),
+      // The catalog is not loaded here, so the label shows its key.
+    ).toBe("reorderItem");
+  });
+
+  it("leaves the grips out of a sidebar collapsed to icons", () => {
+    const sidebar = { collapsed: true, onToggleCollapsed: () => undefined };
+    const container = mountRail({ sidebar, onSourceOrderChange: () => undefined });
+    expect(grips(container)).toEqual([]);
+    expect(sources(container)).toEqual(["drops", "nopixel", "fortnite", "watchlist"]);
   });
 });
 

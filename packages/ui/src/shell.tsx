@@ -1,4 +1,7 @@
 import React from "react";
+import { Feedback } from "@dnd-kit/dom";
+import { DragDropProvider } from "@dnd-kit/react";
+import { type UseSortableInput, useSortable } from "@dnd-kit/react/sortable";
 import {
   ArrowUpRight,
   BookOpen,
@@ -9,6 +12,7 @@ import {
   Eye,
   Coins,
   Gift,
+  GripVertical,
   Heart,
   ListChecks,
   Maximize2,
@@ -19,14 +23,18 @@ import {
   X,
 } from "lucide-react";
 import type { Platform, TwitchExtensionsSettings, WatchSourceId } from "@lurkloot/shared/models";
-import { isTwitchExtensionProviderRetired } from "@lurkloot/shared/watchSources";
+import {
+  isTwitchExtensionProviderRetired,
+  reorderShownWatchSources,
+} from "@lurkloot/shared/watchSources";
 import type { AutomationPresentation } from "./automationStatus";
 import { PLATFORMS } from "./constants";
 import { useT } from "./context";
 import { type PopupHostCapabilities, useHostCapabilities } from "./hostCapabilities";
 import { statusColor } from "./automation";
 import { LurklootMark } from "./mark";
-import { cn } from "./primitives";
+import { cn, reorderFromDragEnd, type SortableDragEndEvent } from "./primitives";
+import { WATCH_SOURCE_NAME_KEYS } from "./watchSourcePriority";
 import { Tabs } from "@base-ui/react/tabs";
 import { Tip } from "./tooltip";
 
@@ -66,9 +74,8 @@ const COMBINED_DROPS_ITEMS: NavItem[] = [
 
 // Each Twitch extension provider is its own destination: they share nothing
 // but the API they are farmed through, and a shared list could only afford a
-// name and a badge each. They have a group of their own; the other watch
-// sources follow in another. Each group lists its entries in the user's watch
-// order.
+// name and a badge each. The rail lists every watch source, Drops included, in
+// the user's watch order (WatchSourceList).
 const EXTENSION_ITEMS = (
   [
     { view: "nopixel", labelKey: "navNoPixel", icon: Gift, platform: "twitch" },
@@ -226,6 +233,7 @@ export function WorkspaceRail({
   counts,
   sourceOrder,
   liveSource,
+  onSourceOrderChange,
   twitchExtensions,
   presentation,
   version,
@@ -246,10 +254,13 @@ export function WorkspaceRail({
 }: {
   view: PopupView;
   platform: Platform;
-  // The platform's watch-source priority, which orders the non-drops sources,
+  // The platform's watch-source priority, which orders the rail's sources,
   // and the source being watched right now, which the rail marks.
   sourceOrder: readonly WatchSourceId[];
   liveSource?: WatchSourceId;
+  // Saves a new watch order, as Settings' Watch sources list does. With it,
+  // the sources can be dragged wherever the rail shows labels.
+  onSourceOrderChange?(order: WatchSourceId[]): void;
   // Which Twitch extension providers are switched on. Only those are listed,
   // plus the one whose page is open, so switching it off there does not pull
   // the page out from under the user. Without it, every provider is listed.
@@ -288,28 +299,21 @@ export function WorkspaceRail({
   const mode: RailMode = sidebar ? (sidebar.collapsed ? "collapsed" : "expanded") : "auto";
   const currentView = hostView ? undefined : view;
   const liveView = liveSource ? WATCH_SOURCE_VIEWS[liveSource] : undefined;
-  const inWatchOrder = (items: NavItem[]): NavItem[] =>
-    sourceOrder
-      .map((source) => items.find((item) => item.view === WATCH_SOURCE_VIEWS[source]))
-      .filter((item): item is NavItem => Boolean(item));
-  const otherItems = inWatchOrder(OTHER_ITEMS);
-  // NavGroup leaves the group out, heading included, once none is left.
-  const extensionItems = EXTENSION_ITEMS.filter(
-    (item) =>
-      !twitchExtensions || twitchExtensions[item.view]?.enabled || item.view === currentView,
-  );
-  const othersGroup = (
-    <NavGroup
-      labelKey="navGroupOthers"
-      showHeading={!sidebar}
-      items={otherItems}
-      view={currentView}
-      platform={platform}
-      counts={counts}
-      liveView={liveView}
-      onViewChange={onViewChange}
-    />
-  );
+  // Extensions only where the host can farm them, on Twitch, and only those
+  // switched on, plus the one whose page is open, so switching it off there
+  // does not pull the page out from under the user. Without the settings,
+  // every provider is listed.
+  const showsSource = (source: WatchSourceId): boolean => {
+    if (source === "drops" || source === "watchlist") return true;
+    const item = EXTENSION_ITEMS.find((entry) => entry.view === source);
+    return (
+      item !== undefined
+      && item.platform === platform
+      && hostCapabilities.twitchExtensions
+      && (!twitchExtensions || twitchExtensions[item.view]?.enabled || item.view === currentView)
+    );
+  };
+  const shownSources = sourceOrder.filter(showsSource);
   const railLinks = (
     <div className="flex flex-col gap-0.5">
       {/* The platform's own inventory page: a way out of the popup rather than
@@ -411,29 +415,23 @@ export function WorkspaceRail({
             />
           )}
 
-          <NavGroup
-            // In a wide sidebar Drops and Watchlist are peer destinations.
-            // Keep them in one group so they use the normal row spacing.
-            labelKey={combineDropViews ? undefined : "navGroupDrops"}
-            items={combineDropViews ? [...COMBINED_DROPS_ITEMS, ...otherItems] : DROPS_ITEMS}
+          <WatchSourceList
+            sources={shownSources}
+            combineDropViews={combineDropViews}
             view={currentView}
             platform={platform}
             counts={counts}
             liveView={liveView}
             onViewChange={onViewChange}
+            onReorder={
+              onSourceOrderChange
+                ? (next) =>
+                    onSourceOrderChange(
+                      reorderShownWatchSources(sourceOrder, new Set(shownSources), next),
+                    )
+                : undefined
+            }
           />
-          {sidebar && !combineDropViews ? othersGroup : null}
-          <NavGroup
-            labelKey="navExtensions"
-            tourId="rail-extensions"
-            items={hostCapabilities.twitchExtensions ? inWatchOrder(extensionItems) : []}
-            view={currentView}
-            platform={platform}
-            counts={counts}
-            liveView={liveView}
-            onViewChange={onViewChange}
-          />
-          {sidebar ? null : othersGroup}
 
           <div className="flex-1" />
 
@@ -574,55 +572,244 @@ function RailLink({
   return mode === "collapsed" ? <Tip label={label}>{button}</Tip> : button;
 }
 
-function NavGroup({
-  labelKey,
-  showHeading = true,
-  tourId,
-  items,
+const SOURCE_ITEMS_BY_ID: Record<WatchSourceId, NavItem | undefined> = {
+  drops: COMBINED_DROPS_ITEMS[0],
+  nopixel: EXTENSION_ITEMS.find((item) => item.view === "nopixel"),
+  fortnite: EXTENSION_ITEMS.find((item) => item.view === "fortnite"),
+  alienware: EXTENSION_ITEMS.find((item) => item.view === "alienware"),
+  watchlist: OTHER_ITEMS[0],
+};
+
+interface SourceEntryProps {
+  source: WatchSourceId;
+  combineDropViews: boolean;
+  view: PopupView | undefined;
+  platform: Platform;
+  counts: Partial<Record<PopupView, number>>;
+  liveView?: PopupView;
+  onViewChange(view: PopupView): void;
+}
+
+/** The watch sources, in the platform's watch order: Drops (one entry on a
+ * combined drops page, else its group of Queue, Completed and Games), each
+ * Twitch extension shown and Watchlist. The order is the one the engine
+ * farms by, so the rail reads top to bottom as what is watched first.
+ *
+ * With `onReorder`, each source has a grip wherever the rail shows labels:
+ * dragging it, or moving it with the keyboard, saves the new order. Collapsed
+ * to icons there is no room for a grip, so the list only shows the order. */
+function WatchSourceList({
+  sources,
+  onReorder,
+  ...entry
+}: Omit<SourceEntryProps, "source"> & {
+  sources: readonly WatchSourceId[];
+  onReorder?(next: WatchSourceId[]): void;
+}): React.ReactElement {
+  const t = useT();
+  const mode = React.useContext(RailModeContext);
+  const [announcement, setAnnouncement] = React.useState("");
+  const latest = React.useRef({ sources, onReorder });
+  latest.current = { sources, onReorder };
+  const endDrag = React.useCallback(
+    (event: SortableDragEndEvent) => {
+      const list = latest.current.sources.map((id) => ({ id }));
+      const next = reorderFromDragEnd(list, event).map(({ id }) => id);
+      if (next.join() === list.map(({ id }) => id).join()) return;
+      const moved = next.find((id) => id === event.operation.source?.id);
+      // Said as Settings' Watch sources list says it, by the position the
+      // user can see.
+      if (moved)
+        setAnnouncement(
+          t("watchSourcePriorityMoved", [
+            t(WATCH_SOURCE_NAME_KEYS[moved]),
+            String(next.indexOf(moved) + 1),
+          ]),
+        );
+      latest.current.onReorder?.(next);
+    },
+    [t],
+  );
+  const sortable = Boolean(onReorder) && mode !== "collapsed";
+  const entries = sources.map((source, index) =>
+    sortable ? (
+      <SortableSourceEntry key={source} index={index} {...entry} source={source} />
+    ) : (
+      <SourceEntry key={source} {...entry} source={source} />
+    ),
+  );
+  return (
+    <>
+      <div data-rail-sources className="flex flex-col gap-0.5">
+        {sortable ? <DragDropProvider onDragEnd={endDrag}>{entries}</DragDropProvider> : entries}
+      </div>
+      {/* Out of the list, so the Drops group's spacing can tell its ends. */}
+      <span aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
+    </>
+  );
+}
+
+// The sources neither slide aside nor glide into place: the list is short and
+// its entries differ in height, and Firefox threw while dnd-kit read those
+// animations back to measure an entry, which left the drag stuck.
+const SOURCE_SORTABLE_PLUGINS: UseSortableInput["plugins"] = (defaults) => [
+  ...defaults,
+  Feedback.configure({ dropAnimation: null }),
+];
+
+function SortableSourceEntry({
+  index,
+  ...props
+}: SourceEntryProps & { index: number }): React.ReactElement {
+  const { ref, handleRef, isDragging } = useSortable({
+    id: props.source,
+    index,
+    transition: null,
+    plugins: SOURCE_SORTABLE_PLUGINS,
+  });
+  return <SourceEntry {...props} sortableRef={ref} handleRef={handleRef} dragging={isDragging} />;
+}
+
+function SourceEntry({
+  source,
+  combineDropViews,
   view,
   platform,
   counts,
   liveView,
   onViewChange,
+  sortableRef,
+  handleRef,
+  dragging = false,
+}: SourceEntryProps & {
+  sortableRef?(element: Element | null): void;
+  handleRef?(element: Element | null): void;
+  dragging?: boolean;
+}): React.ReactElement | null {
+  const t = useT();
+  const mode = React.useContext(RailModeContext);
+  const item = SOURCE_ITEMS_BY_ID[source];
+  if (!item || (item.platform && item.platform !== platform)) return null;
+  const grip = handleRef ? (
+    <SourceGrip handleRef={handleRef} label={t("reorderItem", t(item.labelKey))} />
+  ) : null;
+  const attributes = {
+    "data-rail-source": source,
+    // The onboarding tour points at the first extension.
+    ...(EXTENSION_ITEMS.some((extension) => extension.view === item.view)
+      ? { "data-tour": "rail-extensions" }
+      : {}),
+  };
+  if (source === "drops" && !combineDropViews) {
+    return (
+      <div
+        ref={sortableRef}
+        {...attributes}
+        data-rail-group="navGroupDrops"
+        // Set apart from the single sources around it, as its own group. The
+        // space is the same wherever it sits, so moving it never shifts the
+        // entries under the pointer.
+        className={cn("group/source flex flex-col gap-0.5 py-1.5", dragging && "opacity-60")}
+      >
+        <div
+          className={cn(
+            "items-center justify-between px-2 pb-1 text-meta font-medium tracking-[0.01em] text-zinc-500",
+            RAIL_FLEX[mode],
+          )}
+        >
+          <span>{t("navGroupDrops")}</span>
+          {grip}
+        </div>
+        {DROPS_ITEMS.map((drop) => (
+          <NavButton
+            key={drop.view}
+            label={t(drop.labelKey)}
+            icon={drop.icon}
+            selected={view === drop.view}
+            live={liveView === drop.view}
+            count={counts[drop.view]}
+            attributes={{ "data-view": drop.view }}
+            onClick={() => onViewChange(drop.view)}
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div
+      ref={sortableRef}
+      {...attributes}
+      className={cn("group/source relative", dragging && "opacity-60")}
+    >
+      <NavButton
+        label={t(item.labelKey)}
+        icon={item.icon}
+        selected={view === item.view}
+        live={liveView === item.view}
+        count={counts[item.view]}
+        gripped={Boolean(grip)}
+        attributes={{ "data-view": item.view }}
+        onClick={() => onViewChange(item.view)}
+      />
+      {grip ? <span className="absolute inset-y-0 end-1 flex items-center">{grip}</span> : null}
+    </div>
+  );
+}
+
+// A source's grip, shown while the pointer is over its entry or the grip has
+// keyboard focus, and only where the rail shows labels.
+function SourceGrip({
+  handleRef,
+  label,
 }: {
-  labelKey?: string;
-  // Whether the group draws its label as a heading; it keeps it as a hook
-  // either way.
-  showHeading?: boolean;
-  // The onboarding tour's anchor for the group.
-  tourId?: string;
-  liveView?: PopupView;
+  handleRef(element: Element | null): void;
+  label: string;
+}): React.ReactElement {
+  const mode = React.useContext(RailModeContext);
+  return (
+    <button
+      ref={handleRef}
+      type="button"
+      data-rail-drag
+      aria-label={label}
+      onClick={(event) => event.stopPropagation()}
+      className={cn(
+        "h-6 w-5 cursor-grab touch-none items-center justify-center rounded-md text-zinc-500 opacity-0 outline-none transition-opacity hover:text-zinc-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/40 active:cursor-grabbing group-hover/source:opacity-100",
+        RAIL_FLEX[mode],
+      )}
+      style={{ touchAction: "none", userSelect: "none" }}
+    >
+      <GripVertical size={14} />
+    </button>
+  );
+}
+
+// The rail's other destinations, Activity and Settings, under the sources.
+function NavGroup({
+  items,
+  view,
+  platform,
+  counts,
+  onViewChange,
+}: {
   items: NavItem[];
   view: PopupView | undefined;
   platform: Platform;
   counts: Partial<Record<PopupView, number>>;
   onViewChange(view: PopupView): void;
-}): React.ReactElement | null {
+}): React.ReactElement {
   const t = useT();
-  const mode = React.useContext(RailModeContext);
   const visible = items.filter((item) => !item.platform || item.platform === platform);
-  // A group with nothing on this platform (Extensions on Kick) is left out
-  // whole, heading included.
-  if (visible.length === 0) return null;
   return (
-    <div data-rail-group={labelKey} data-tour={tourId} className="flex flex-col gap-0.5">
-      {labelKey && showHeading ? (
-        <div
-          className={cn(
-            "px-2 pb-1 text-meta font-medium tracking-[0.01em] text-zinc-500",
-            RAIL_BLOCK[mode],
-          )}
-        >
-          {t(labelKey)}
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-0.5">
       {visible.map((item) => (
         <NavButton
           key={item.view}
           label={t(item.labelKey)}
           icon={item.icon}
           selected={view === item.view}
-          live={liveView === item.view}
           count={counts[item.view]}
           attributes={{ "data-view": item.view }}
           onClick={() => onViewChange(item.view)}
@@ -638,6 +825,7 @@ function NavButton({
   selected,
   live = false,
   count,
+  gripped = false,
   attributes,
   onClick,
 }: {
@@ -646,6 +834,9 @@ function NavButton({
   selected: boolean;
   live?: boolean;
   count?: number;
+  // A grip sits over the end of the entry, so the count makes way for it
+  // while it shows.
+  gripped?: boolean;
   attributes: Record<`data-${string}`, string>;
   onClick(): void;
 }): React.ReactElement {
@@ -705,6 +896,8 @@ function NavButton({
             "ms-auto font-mono text-meta tabular",
             RAIL_INLINE[mode],
             selected ? "text-zinc-300" : "text-zinc-600",
+            gripped
+              && "transition-opacity group-hover/source:opacity-0 group-has-[[data-rail-drag]:focus-visible]/source:opacity-0",
           )}
         >
           {count}

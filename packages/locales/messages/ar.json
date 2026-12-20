@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "لم يُعثر على ألعاب أخرى."
   },
-  "navExtensions": {
-    "message": "الإضافات"
-  },
-  "navGroupOthers": {
-    "message": "أخرى"
-  },
   "kickLevelSummary": {
     "message": "مستوى Kick ‏$1 · ‏$2% نحو المستوى $3"
   },

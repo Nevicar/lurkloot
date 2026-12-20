@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "Nebyly nalezeny další hry."
   },
-  "navExtensions": {
-    "message": "Extensions"
-  },
-  "navGroupOthers": {
-    "message": "Ostatní"
-  },
   "kickLevelSummary": {
     "message": "Kick úroveň $1 · $2 % do úrovně $3"
   },

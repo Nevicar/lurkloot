@@ -357,8 +357,8 @@ describe("i18n", () => {
       // "Extensions" is spelled the same in French.
       "extensionDropsTitle",
       // Rail labels that are the same word in some languages: "Drops" is the
-      // common term the watch-source labels already share, "Platform" is spelled
-      // the same in Turkish, and "Extensions" the same in French.
+      // common term the watch-source labels already share, and "Platform" is
+      // spelled the same in Turkish.
       "navGroupDrops",
       "navPlatform",
       // The tour's step counter is only numbers and a slash.
@@ -366,7 +366,6 @@ describe("i18n", () => {
       // "Code" is the German, French and Czech word too (the app UI's device
       // sign-in code).
       "appDeviceLoginCode",
-      "navExtensions",
       // "Badge" is the French and Italian word too.
       "rewardBadge",
       "rewardBadgeNamed",
@@ -412,7 +411,7 @@ describe("i18n", () => {
       ]),
       id: new Set(["rewardEditionNormal", "pointsReasonWatchStreak"]),
       tr: new Set(["rewardEditionNormal"]),
-      // Czech keeps Twitch's "Extensions" product name, as navExtensions does.
+      // Czech keeps Twitch's "Extensions" product name.
       cs: new Set(["tourExtensionsTitle"]),
       // Italian writes "password" as English does.
       it: new Set(["appPasswordLabel", "appSignInMethodPassword"]),

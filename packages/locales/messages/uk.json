@@ -2561,12 +2561,6 @@
   "gamesNoMoreResults": {
     "message": "Інших ігор не знайдено."
   },
-  "navExtensions": {
-    "message": "Розширення"
-  },
-  "navGroupOthers": {
-    "message": "Інше"
-  },
   "kickLevelSummary": {
     "message": "Рівень Kick $1 · $2% до рівня $3"
   },
