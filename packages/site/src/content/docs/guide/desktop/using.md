@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-The desktop app has the views you know from the extension's popup, in the [larger window](/guide/popup/larger-window): **Queue**, **Games**, **Watchlist**, **Extensions**, **Activity** and **Settings** all work the same.
+The desktop app has the views you know from the extension's popup, in the [larger window](/guide/popup/larger-window): **Queue**, **Games**, **Watchlist**, the Twitch extensions, **Activity** and **Settings** all work the same.
 
 Click a channel name in **Watchlist** to open its Twitch or Kick page in your default browser. Lurkloot stays on the same view.
 

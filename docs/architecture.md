@@ -2838,9 +2838,13 @@ Watchlist) form one list in the platform's `watchSourcePriority` order
 (`WatchSourceList` in `shell.tsx`), so the rail reads as what is watched first.
 With labels showing, each source has a grip: a drag, by pointer or keyboard,
 saves the new order through the same settings patch and targeted tick as
-Settings' Watch sources list. `reorderShownWatchSources` in
-`@lurkloot/shared/watchSources` fills only the listed sources' slots, so a
-source the rail does not show keeps its place. Platform and
+Settings' Watch sources list, for the platform on screen only. Both normalize
+the order first (`normalizeWatchSourcePriority`), and
+`reorderShownWatchSources` in `@lurkloot/shared/watchSources` fills only the
+listed sources' slots, so a source the rail does not show keeps its place.
+The rail's sortable entries run no dnd-kit transition or drop animation:
+Firefox threw while dnd-kit read those animations back, which left the drag
+stuck. Platform and
 destination are independent axes; a destination that exists on one platform only
 falls back to the Queue when the platform changes under it.
 

@@ -74,9 +74,12 @@ export function reorderShownWatchSources(
   next: readonly WatchSourceId[],
 ): WatchSourceId[] {
   const placed = [...new Set(next)].filter((source) => shown.has(source) && order.includes(source));
-  const queue = [
+  const fill = [
     ...placed,
     ...order.filter((source) => shown.has(source) && !placed.includes(source)),
   ];
-  return order.map((source) => (shown.has(source) ? queue.shift()! : source));
+  // `fill` holds each shown source of `order` once, so it has one source for
+  // each shown slot and the fallback is never used.
+  let slot = 0;
+  return order.map((source) => (shown.has(source) ? (fill[slot++] ?? source) : source));
 }

@@ -8,13 +8,31 @@ import type { Platform } from "@lurkloot/shared/models";
 import { DEFAULT_SETTINGS } from "@lurkloot/shared/settings";
 import { accountOwnSettings } from "@lurkloot/shared/settingScopes";
 import { buildSettingsExportPayload } from "@lurkloot/shared/settingsExport";
+import type { WatchSourceId } from "@lurkloot/shared/models";
 import { settingsOf, storedSettings, withSettingsEdit } from "../../ui/src/accountSettings";
+
+// The sidebar's drag cannot run here, so the tests take the save it calls on a
+// drop from the props the popup gives the sidebar.
+const rail = vi.hoisted(() => ({
+  saveOrder: undefined as ((order: WatchSourceId[]) => void) | undefined,
+}));
+vi.mock("../../ui/src/shell", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../ui/src/shell")>();
+  return {
+    ...actual,
+    WorkspaceRail: (props: Parameters<typeof actual.WorkspaceRail>[0]) => {
+      rail.saveOrder = props.onSourceOrderChange;
+      return actual.WorkspaceRail(props);
+    },
+  };
+});
 
 let root: Root | undefined;
 
 afterEach(() => {
   if (root) act(() => root?.unmount());
   root = undefined;
+  rail.saveOrder = undefined;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -277,5 +295,68 @@ describe("a host with settings per account", () => {
       autoClaim: true,
       pollIntervalMinutes: 9,
     });
+  });
+});
+
+describe("dragging a watch source in the sidebar", () => {
+  const railOrder = (container: Element) =>
+    [...container.querySelectorAll<HTMLElement>("[data-rail-source]")].map(
+      (entry) => entry.dataset.railSource,
+    );
+  const dragTo = (order: WatchSourceId[]) =>
+    act(async () => {
+      rail.saveOrder?.(order);
+    });
+
+  it("saves the order of the platform on screen, as Settings does", async () => {
+    const { container, saves, host } = await renderPopup({ perAccount: false, platform: "kick" });
+    expect(railOrder(container)).toEqual(["drops", "watchlist"]);
+    await dragTo(["watchlist", "drops"]);
+    expect(saves).toStrictEqual([
+      {
+        type: "saveSettings",
+        settingsPatch: { platform: { kick: { watchSourcePriority: ["watchlist", "drops"] } } },
+        tickAfterSave: true,
+        tickAfterSavePlatforms: ["kick"],
+      },
+    ]);
+    expect(railOrder(container)).toEqual(["watchlist", "drops"]);
+    expect(settingsOf(host(), "kick").platform.kick.watchSourcePriority).toEqual([
+      "watchlist",
+      "drops",
+    ]);
+    // Twitch keeps its own order.
+    expect(settingsOf(host(), "twitch").platform.twitch.watchSourcePriority).toEqual(
+      DEFAULT_SETTINGS.platform.twitch.watchSourcePriority,
+    );
+  });
+
+  it("keeps each account's order to its own platform", async () => {
+    const { container, saves, host } = await renderPopup({ perAccount: true });
+    const twitch = [...DEFAULT_SETTINGS.platform.twitch.watchSourcePriority].reverse();
+    await dragTo(twitch);
+    await showPlatform(container, "kick");
+    expect(railOrder(container)).toEqual(["drops", "watchlist"]);
+    await dragTo(["watchlist", "drops"]);
+    expect(railOrder(container)).toEqual(["watchlist", "drops"]);
+    await showPlatform(container, "twitch");
+    expect(railOrder(container)).toEqual(
+      twitch.filter((source) => railOrder(container).includes(source)),
+    );
+    expect(
+      saves.map(({ accountPlatform, settingsPatch, tickAfterSavePlatforms }) => [
+        accountPlatform,
+        Object.keys(settingsPatch.platform ?? {}),
+        tickAfterSavePlatforms,
+      ]),
+    ).toEqual([
+      ["twitch", ["twitch"], ["twitch"]],
+      ["kick", ["kick"], ["kick"]],
+    ]);
+    expect(settingsOf(host(), "twitch").platform.twitch.watchSourcePriority).toEqual(twitch);
+    expect(settingsOf(host(), "kick").platform.kick.watchSourcePriority).toEqual([
+      "watchlist",
+      "drops",
+    ]);
   });
 });

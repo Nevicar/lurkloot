@@ -364,7 +364,7 @@ describe("workspace rail sources", () => {
           view="queue"
           platform="twitch"
           counts={{}}
-          sourceOrder={["drops", "nopixel", "fortnite", "watchlist"]}
+          sourceOrder={["drops", "nopixel", "fortnite", "alienware", "watchlist"]}
           presentation={{ twitch: idle, kick: idle }}
           version="0.0.0"
           onViewChange={() => undefined}
@@ -387,9 +387,9 @@ describe("workspace rail sources", () => {
 
   it("lists every watch source, Drops included, in watch order", () => {
     const container = mountRail({
-      sourceOrder: ["watchlist", "drops", "fortnite", "nopixel"],
+      sourceOrder: ["watchlist", "drops", "fortnite", "nopixel", "alienware"],
     });
-    expect(sources(container)).toEqual(["watchlist", "drops", "fortnite", "nopixel"]);
+    expect(sources(container)).toEqual(["watchlist", "drops", "fortnite", "nopixel", "alienware"]);
     // Drops keeps its pages under its heading wherever it sits.
     expect(
       [
@@ -407,9 +407,9 @@ describe("workspace rail sources", () => {
   it("lists Drops as one entry beside the others on a combined drops page", () => {
     const container = mountRail({
       combineDropViews: true,
-      sourceOrder: ["nopixel", "watchlist", "drops", "fortnite"],
+      sourceOrder: ["nopixel", "watchlist", "drops", "fortnite", "alienware"],
     });
-    expect(sources(container)).toEqual(["nopixel", "watchlist", "drops", "fortnite"]);
+    expect(sources(container)).toEqual(["nopixel", "watchlist", "drops", "fortnite", "alienware"]);
     expect(container.querySelector('[data-rail-group="navGroupDrops"]')).toBeNull();
     expect(rail(container, "completed")).toBeNull();
   });
@@ -453,6 +453,11 @@ describe("workspace rail sources", () => {
     expect(sources(container)).toEqual(["watchlist", "drops"]);
   });
 
+  it("lists a partial order as Settings normalizes it", () => {
+    const container = mountRail({ sourceOrder: ["watchlist"] });
+    expect(sources(container)).toEqual(["watchlist", "drops", "nopixel", "fortnite", "alienware"]);
+  });
+
   const grips = (container: Element): string[] =>
     [...container.querySelectorAll<HTMLElement>("[data-rail-drag]")].map(
       (grip) => grip.closest<HTMLElement>("[data-rail-source]")!.dataset.railSource!,
@@ -463,7 +468,7 @@ describe("workspace rail sources", () => {
     act(() => root?.unmount());
     root = undefined;
     const container = mountRail({ onSourceOrderChange: () => undefined });
-    expect(grips(container)).toEqual(["drops", "nopixel", "fortnite", "watchlist"]);
+    expect(grips(container)).toEqual(["drops", "nopixel", "fortnite", "alienware", "watchlist"]);
     expect(
       container
         .querySelector('[data-rail-source="watchlist"] [data-rail-drag]')
@@ -476,7 +481,7 @@ describe("workspace rail sources", () => {
     const sidebar = { collapsed: true, onToggleCollapsed: () => undefined };
     const container = mountRail({ sidebar, onSourceOrderChange: () => undefined });
     expect(grips(container)).toEqual([]);
-    expect(sources(container)).toEqual(["drops", "nopixel", "fortnite", "watchlist"]);
+    expect(sources(container)).toEqual(["drops", "nopixel", "fortnite", "alienware", "watchlist"]);
   });
 });
 

@@ -25,12 +25,17 @@ import {
 import type { Platform, TwitchExtensionsSettings, WatchSourceId } from "@lurkloot/shared/models";
 import {
   isTwitchExtensionProviderRetired,
+  normalizeWatchSourcePriority,
   reorderShownWatchSources,
 } from "@lurkloot/shared/watchSources";
 import type { AutomationPresentation } from "./automationStatus";
 import { PLATFORMS } from "./constants";
 import { useT } from "./context";
-import { type PopupHostCapabilities, useHostCapabilities } from "./hostCapabilities";
+import {
+  type PopupHostCapabilities,
+  useHostCapabilities,
+  watchSourceShown,
+} from "./hostCapabilities";
 import { statusColor } from "./automation";
 import { LurklootMark } from "./mark";
 import { cn, reorderFromDragEnd, type SortableDragEndEvent } from "./primitives";
@@ -313,7 +318,10 @@ export function WorkspaceRail({
       && (!twitchExtensions || twitchExtensions[item.view]?.enabled || item.view === currentView)
     );
   };
-  const shownSources = sourceOrder.filter(showsSource);
+  // Normalized as Settings' list does, so a drag saves this platform's full
+  // order and never another platform's source.
+  const order = normalizeWatchSourcePriority(platform, sourceOrder);
+  const shownSources = order.filter(showsSource);
   const railLinks = (
     <div className="flex flex-col gap-0.5">
       {/* The platform's own inventory page: a way out of the popup rather than
@@ -416,6 +424,7 @@ export function WorkspaceRail({
           )}
 
           <WatchSourceList
+            order={order}
             sources={shownSources}
             combineDropViews={combineDropViews}
             view={currentView}
@@ -423,14 +432,7 @@ export function WorkspaceRail({
             counts={counts}
             liveView={liveView}
             onViewChange={onViewChange}
-            onReorder={
-              onSourceOrderChange
-                ? (next) =>
-                    onSourceOrderChange(
-                      reorderShownWatchSources(sourceOrder, new Set(shownSources), next),
-                    )
-                : undefined
-            }
+            onOrderChange={onSourceOrderChange}
           />
 
           <div className="flex-1" />
@@ -595,42 +597,54 @@ interface SourceEntryProps {
  * Twitch extension shown and Watchlist. The order is the one the engine
  * farms by, so the rail reads top to bottom as what is watched first.
  *
- * With `onReorder`, each source has a grip wherever the rail shows labels:
- * dragging it, or moving it with the keyboard, saves the new order. Collapsed
- * to icons there is no room for a grip, so the list only shows the order. */
+ * With `onOrderChange`, each source has a grip wherever the rail shows labels:
+ * dragging it, or moving it with the keyboard, saves the new order. A source
+ * the rail does not show keeps its slot in it (reorderShownWatchSources).
+ * Collapsed to icons there is no room for a grip, so the list only shows the
+ * order. */
 function WatchSourceList({
+  order,
   sources,
-  onReorder,
+  onOrderChange,
   ...entry
 }: Omit<SourceEntryProps, "source"> & {
+  // The platform's whole watch order, and the sources in it the rail shows.
+  order: readonly WatchSourceId[];
   sources: readonly WatchSourceId[];
-  onReorder?(next: WatchSourceId[]): void;
+  onOrderChange?(order: WatchSourceId[]): void;
 }): React.ReactElement {
   const t = useT();
   const mode = React.useContext(RailModeContext);
+  const hostCapabilities = useHostCapabilities();
   const [announcement, setAnnouncement] = React.useState("");
-  const latest = React.useRef({ sources, onReorder });
-  latest.current = { sources, onReorder };
+  // The drag handler is stable, so the sortable entries are not re-rendered
+  // for a fresh one; it reads the current props from here.
+  const latest = React.useRef({ order, sources, onOrderChange, hostCapabilities });
+  latest.current = { order, sources, onOrderChange, hostCapabilities };
   const endDrag = React.useCallback(
     (event: SortableDragEndEvent) => {
-      const list = latest.current.sources.map((id) => ({ id }));
-      const next = reorderFromDragEnd(list, event).map(({ id }) => id);
-      if (next.join() === list.map(({ id }) => id).join()) return;
-      const moved = next.find((id) => id === event.operation.source?.id);
-      // Said as Settings' Watch sources list says it, by the position the
-      // user can see.
-      if (moved)
+      const { order, sources, onOrderChange, hostCapabilities } = latest.current;
+      const list = sources.map((id) => ({ id }));
+      const moved = reorderFromDragEnd(list, event).map(({ id }) => id);
+      if (moved.every((id, index) => id === sources[index])) return;
+      const next = reorderShownWatchSources(order, new Set(sources), moved);
+      const source = moved.find((id) => id === event.operation.source?.id);
+      // Numbered as Settings' Watch sources list numbers it, so both say the
+      // same priority for the same order.
+      if (source) {
+        const listed = next.filter((id) => watchSourceShown(id, hostCapabilities));
         setAnnouncement(
           t("watchSourcePriorityMoved", [
-            t(WATCH_SOURCE_NAME_KEYS[moved]),
-            String(next.indexOf(moved) + 1),
+            t(WATCH_SOURCE_NAME_KEYS[source]),
+            String(listed.indexOf(source) + 1),
           ]),
         );
-      latest.current.onReorder?.(next);
+      }
+      onOrderChange?.(next);
     },
     [t],
   );
-  const sortable = Boolean(onReorder) && mode !== "collapsed";
+  const sortable = Boolean(onOrderChange) && mode !== "collapsed";
   const entries = sources.map((source, index) =>
     sortable ? (
       <SortableSourceEntry key={source} index={index} {...entry} source={source} />
@@ -643,7 +657,7 @@ function WatchSourceList({
       <div data-rail-sources className="flex flex-col gap-0.5">
         {sortable ? <DragDropProvider onDragEnd={endDrag}>{entries}</DragDropProvider> : entries}
       </div>
-      {/* Out of the list, so the Drops group's spacing can tell its ends. */}
+      {/* Kept out of the sortable list, which holds only its entries. */}
       <span aria-live="polite" className="sr-only">
         {announcement}
       </span>
