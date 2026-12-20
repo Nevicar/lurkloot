@@ -411,7 +411,7 @@ describe("i18n", () => {
       ]),
       id: new Set(["rewardEditionNormal", "pointsReasonWatchStreak"]),
       tr: new Set(["rewardEditionNormal"]),
-      // Czech keeps Twitch's "Extensions" product name.
+      // Czech keeps Twitch's "Extensions" product name, as navExtensions does.
       cs: new Set(["tourExtensionsTitle"]),
       // Italian writes "password" as English does.
       it: new Set(["appPasswordLabel", "appSignInMethodPassword"]),
