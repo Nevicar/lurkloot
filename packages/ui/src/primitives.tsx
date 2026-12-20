@@ -1,6 +1,8 @@
 import React from "react";
+import { Feedback } from "@dnd-kit/dom";
 import { move } from "@dnd-kit/helpers";
 import type { DragDropProvider } from "@dnd-kit/react";
+import type { UseSortableInput } from "@dnd-kit/react/sortable";
 import { motion, PresenceContext } from "motion/react";
 import { Switch } from "@base-ui/react/switch";
 import { ChevronRight, GripVertical, Plus, Search, X, type LucideIcon } from "lucide-react";
@@ -15,6 +17,17 @@ export function cn(...classes: Array<string | false | null | undefined>): string
 export type SortableDragEndEvent = Parameters<
   NonNullable<React.ComponentProps<typeof DragDropProvider>["onDragEnd"]>
 >[0];
+
+/** Passed to every `useSortable`: rows neither slide aside while a row is
+ * dragged nor glide into place when it is dropped. dnd-kit reads a row's
+ * running animations back to measure it, and in Firefox that read could throw
+ * (`Permission denied to access property "length"`), which left a quickly
+ * dropped row hovering under a grabbing cursor until the page was reloaded.
+ * With no animations to read, it lands at once. */
+export const STILL_SORTABLE: Pick<UseSortableInput, "transition" | "plugins"> = {
+  transition: null,
+  plugins: (defaults) => [...defaults, Feedback.configure({ dropAnimation: null })],
+};
 
 /** @dnd-kit/react projects the dragged row into its new slot before drop, so
  * the pointer is often still over that same row (`source.id === target.id`).

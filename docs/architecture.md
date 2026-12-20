@@ -2842,9 +2842,8 @@ Settings' Watch sources list, for the platform on screen only. Both normalize
 the order first (`normalizeWatchSourcePriority`), and
 `reorderShownWatchSources` in `@lurkloot/shared/watchSources` fills only the
 listed sources' slots, so a source the rail does not show keeps its place.
-The rail's sortable entries run no dnd-kit transition or drop animation:
-Firefox threw while dnd-kit read those animations back, which left the drag
-stuck. Platform and
+The rail's sortable entries run no dnd-kit transition or drop animation, like
+every sortable list (see Sortable lists below). Platform and
 destination are independent axes; a destination that exists on one platform only
 falls back to the Queue when the platform changes under it.
 
@@ -2858,6 +2857,19 @@ The Queue groups its
 rows by ranking tier, and Skipped rows carry the reason the engine gave plus the
 single action that resolves it. Changes that can affect the active scheduler
 target can request a targeted tick for the affected platform.
+
+### Sortable lists
+
+The rail's watch sources, the Queue's pinned campaigns, the Games list and the
+Watchlist reorder by dragging a row's grip, through `@dnd-kit/react`'s `useSortable`. Every one
+passes `STILL_SORTABLE` (`packages/ui/src/primitives.tsx`): `transition: null`,
+so the other rows do not slide aside, and the `Feedback` plugin with
+`dropAnimation: null`, so the dropped row does not glide into place. dnd-kit
+reads a row's running animations back to measure it, and in Firefox that read
+could throw (`Permission denied to access property "length"`), which left a
+quickly dropped row hovering under a grabbing cursor until the page was
+reloaded. `stillSortable.test.ts` checks the setting and that every
+`useSortable` in `@lurkloot/ui` uses it.
 
 ### Rate nudge store
 

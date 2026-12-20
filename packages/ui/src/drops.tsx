@@ -49,6 +49,7 @@ import {
   RankInput,
   cn,
   preventNativeDrag,
+  STILL_SORTABLE,
 } from "./primitives";
 import { Menu } from "@base-ui/react/menu";
 import { FLOATING_POPUP_CLASS } from "./dropdown";
@@ -73,10 +74,14 @@ function farmingCampaignId(campaigns: CampaignView[]): string | undefined {
 export function SortableCampaign(
   props: Omit<CampaignCardProps, "dragHandle" | "dimmed" | "isOverlay"> & { rank?: number },
 ) {
-  // The new dnd-kit animates the real element, so there is no DragOverlay copy
-  // and no transform/transition to apply by hand.
+  // The new dnd-kit moves the real element, so there is no DragOverlay copy
+  // and no transform to apply by hand. Nothing animates (STILL_SORTABLE).
   const t = useT();
-  const { ref, handleRef, isDragging } = useSortable({ id: props.campaign.id, index: props.index });
+  const { ref, handleRef, isDragging } = useSortable({
+    id: props.campaign.id,
+    index: props.index,
+    ...STILL_SORTABLE,
+  });
   return (
     <div
       ref={ref}

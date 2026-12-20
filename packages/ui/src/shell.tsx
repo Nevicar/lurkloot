@@ -1,7 +1,6 @@
 import React from "react";
-import { Feedback } from "@dnd-kit/dom";
 import { DragDropProvider } from "@dnd-kit/react";
-import { type UseSortableInput, useSortable } from "@dnd-kit/react/sortable";
+import { useSortable } from "@dnd-kit/react/sortable";
 import {
   ArrowUpRight,
   BookOpen,
@@ -38,7 +37,7 @@ import {
 } from "./hostCapabilities";
 import { statusColor } from "./automation";
 import { LurklootMark } from "./mark";
-import { cn, reorderFromDragEnd, type SortableDragEndEvent } from "./primitives";
+import { cn, reorderFromDragEnd, type SortableDragEndEvent, STILL_SORTABLE } from "./primitives";
 import { WATCH_SOURCE_NAME_KEYS } from "./watchSourcePriority";
 import { Tabs } from "@base-ui/react/tabs";
 import { Tip } from "./tooltip";
@@ -665,23 +664,16 @@ function WatchSourceList({
   );
 }
 
-// The sources neither slide aside nor glide into place: the list is short and
-// its entries differ in height, and Firefox threw while dnd-kit read those
-// animations back to measure an entry, which left the drag stuck.
-const SOURCE_SORTABLE_PLUGINS: UseSortableInput["plugins"] = (defaults) => [
-  ...defaults,
-  Feedback.configure({ dropAnimation: null }),
-];
-
 function SortableSourceEntry({
   index,
   ...props
 }: SourceEntryProps & { index: number }): React.ReactElement {
+  // The sources neither slide aside nor glide into place, like every sortable
+  // list (STILL_SORTABLE).
   const { ref, handleRef, isDragging } = useSortable({
     id: props.source,
     index,
-    transition: null,
-    plugins: SOURCE_SORTABLE_PLUGINS,
+    ...STILL_SORTABLE,
   });
   return <SourceEntry {...props} sortableRef={ref} handleRef={handleRef} dragging={isDragging} />;
 }

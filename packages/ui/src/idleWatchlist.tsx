@@ -23,6 +23,7 @@ import {
   RemoveRowButton,
   reorderFromDragEnd,
   preventNativeDrag,
+  STILL_SORTABLE,
   type SortableDragEndEvent,
 } from "./primitives";
 import { Tip } from "./tooltip";
@@ -370,10 +371,10 @@ function SortableIdleWatchlist({
   onRemove(): void;
   onMove(toIndex: number): void;
 }) {
-  // The new dnd-kit animates the real element, so there is no DragOverlay copy
-  // and no transform/transition to apply by hand.
+  // The new dnd-kit moves the real element, so there is no DragOverlay copy
+  // and no transform to apply by hand. Nothing animates (STILL_SORTABLE).
   const t = useT();
-  const { ref, handleRef, isDragging } = useSortable({ id: streamer.id, index });
+  const { ref, handleRef, isDragging } = useSortable({ id: streamer.id, index, ...STILL_SORTABLE });
   const status = <IdleWatchlistStatus streamer={streamer} />;
   return (
     <div ref={ref} onDragStart={preventNativeDrag}>

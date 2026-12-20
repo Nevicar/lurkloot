@@ -21,6 +21,7 @@ import {
   RankInput,
   cn,
   preventNativeDrag,
+  STILL_SORTABLE,
   reorderFromDragEnd,
   type SortableDragEndEvent,
 } from "./primitives";
@@ -513,7 +514,11 @@ function SortableGameRow({
   children: React.ReactNode;
 }): React.ReactElement {
   const t = useT();
-  const { ref, handleRef, isDragging } = useSortable({ id: category.id, index: sortIndex });
+  const { ref, handleRef, isDragging } = useSortable({
+    id: category.id,
+    index: sortIndex,
+    ...STILL_SORTABLE,
+  });
   return (
     <div ref={ref} onDragStart={preventNativeDrag}>
       <GameRowFrame category={category} dimmed={isDragging}>
